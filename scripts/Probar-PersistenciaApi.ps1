@@ -1,7 +1,8 @@
-﻿param(
-    [string]$UrlBase = 'http://localhost:5064',
+param(
+    [string]$UrlBase = 'https://localhost:7276',
     [long]$ClienteA = 1,
-    [long]$ClienteB = 2
+    [long]$ClienteB = 2,
+    [string]$AccessTokenPath = (Join-Path $PSScriptRoot "../tokens.txt")
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,6 +10,9 @@ Add-Type -AssemblyName System.Net.Http
 $http = [System.Net.Http.HttpClient]::new()
 $http.Timeout = [TimeSpan]::FromSeconds(25)
 $base = $UrlBase.TrimEnd('/')
+if (-not (Test-Path -LiteralPath $AccessTokenPath)) { throw "Download a local administrator test token from Token lab first." }
+$accessToken = (Get-Content -LiteralPath $AccessTokenPath -Raw).Trim()
+$http.DefaultRequestHeaders.Authorization = [System.Net.Http.Headers.AuthenticationHeaderValue]::new("Bearer", $accessToken)
 
 function Convertir-Respuesta($respuesta) {
     try {
@@ -30,14 +34,14 @@ function Nuevo-Json($datos) {
 function Mostrar-Error($respuesta, [string]$codigoEsperado) {
     if ($respuesta.Status -ne 409 -or $respuesta.Json.status -ne 409 -or
         $respuesta.Json.code -ne $codigoEsperado -or !$respuesta.Json.requestId) {
-        throw "Se esperaba HTTP 409 con el código $codigoEsperado."
+        throw "Expected HTTP 409 with code $codigoEsperado."
     }
 
     $respuesta.Json | ConvertTo-Json -Compress
 }
 
 try {
-    # Usa un ISBN-13 distinto en cada ejecución y calcula su dígito de control.
+    # Use a different ISBN-13 for every run and calculate the check digit.
     $prefijo = '978' + (Get-Random -Minimum 100000000 -Maximum 1000000000)
     $suma = 0
     for ($i = 0; $i -lt $prefijo.Length; $i++) {
@@ -45,7 +49,7 @@ try {
         $suma += [int]::Parse($prefijo[$i].ToString()) * $peso
     }
     $isbn = $prefijo + ((10 - $suma % 10) % 10)
-    $libro = @{ titulo = "Prueba API $isbn"; autor = 'Laboratorio'; precio = 12.50; stock = 1; isbn = $isbn }
+    $libro = @{ titulo = "API test $isbn"; autor = 'Laboratory'; precio = 12.50; stock = 1; isbn = $isbn }
     $datosLibro = Nuevo-Json $libro
     try {
         $creado = Convertir-Respuesta ($http.PostAsync("$base/api/libros", $datosLibro).GetAwaiter().GetResult())
@@ -53,12 +57,12 @@ try {
         $datosLibro.Dispose()
     }
     if ($creado.Status -ne 201 -or !$creado.Json.libroId) {
-        throw "No se registró el libro de prueba. HTTP $($creado.Status)"
+        throw "The test book could not be registered. HTTP $($creado.Status)"
     }
     $id = $creado.Json.libroId
-    "Libro $id | ISBN $isbn | Stock inicial 1"
+    "Book $id | ISBN $isbn | Initial stock 1"
 
-    $libro.titulo = "Intento duplicado $isbn"
+    $libro.titulo = "Duplicate attempt $isbn"
     $duplicado = Nuevo-Json $libro
     try {
         Mostrar-Error (Convertir-Respuesta ($http.PostAsync("$base/api/libros", $duplicado).GetAwaiter().GetResult())) 'PERSISTENCE_CONFLICT'
@@ -69,7 +73,7 @@ try {
     $datosA = Nuevo-Json @{ clienteId = $ClienteA; libroId = $id; cantidad = 1 }
     $datosB = Nuevo-Json @{ clienteId = $ClienteB; libroId = $id; cantidad = 1 }
     try {
-        # Envía ambas solicitudes antes de esperar la respuesta de cualquiera.
+        # Send both requests before awaiting either response.
         $tareaA = $http.PostAsync("$base/api/compras", $datosA)
         $tareaB = $http.PostAsync("$base/api/compras", $datosB)
         $respuestas = @(
@@ -84,19 +88,19 @@ try {
     $confirmadas = @($respuestas | Where-Object Status -eq 201)
     $rechazadas = @($respuestas | Where-Object Status -eq 409)
     if ($confirmadas.Count -ne 1 -or $rechazadas.Count -ne 1) {
-        throw "Se esperaba una compra 201 y otra 409. Resultados: $($respuestas.Status -join ', ')."
+        throw "Expected one 201 and one 409 purchase response. Results: $($respuestas.Status -join ', ')."
     }
     $pedidoId = $confirmadas[0].Json.pedidoId
-    "HTTP 201 | Pedido $pedidoId"
+    "HTTP 201 | Order $pedidoId"
     Mostrar-Error $rechazadas[0] 'INSUFFICIENT_STOCK'
 
     $estadoLibro = Convertir-Respuesta ($http.GetAsync("$base/api/libros/$id").GetAwaiter().GetResult())
     $estadoPedido = Convertir-Respuesta ($http.GetAsync("$base/api/compras/$pedidoId").GetAwaiter().GetResult())
     if ($estadoLibro.Status -ne 200 -or $estadoLibro.Json.stock -ne 0 -or
         $estadoPedido.Status -ne 200 -or $estadoPedido.Json.unidades -ne 1) {
-        throw 'El pedido confirmado y el inventario no coinciden con el resultado esperado.'
+        throw 'The confirmed order and inventory do not match the expected result.'
     }
-    "Verificado: libro $id, stock 0; pedido $pedidoId, una unidad."
+    "Verified: book $id, stock 0; order $pedidoId, one unit."
 } finally {
     $http.Dispose()
 }

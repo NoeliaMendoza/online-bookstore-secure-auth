@@ -1,77 +1,38 @@
 param(
-    [Parameter(Mandatory)]
-    [long]$LibroId,
+    [Parameter(Mandatory)] [long]$LibroId,
     [long]$ClienteA = 1,
     [long]$ClienteB = 2,
-    [string]$UrlBase = 'http://localhost:5064'
+    [string]$UrlBase = 'https://localhost:7276',
+    [string]$AccessTokenPath = (Join-Path $PSScriptRoot '../tokens.txt')
 )
-
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Net.Http
-
-$url = [uri]($UrlBase.TrimEnd('/') + '/Compras')
-$clientes = $ClienteA, $ClienteB
-$sesiones = @()
-
+if (-not (Test-Path -LiteralPath $AccessTokenPath)) { throw 'Download a local administrator test token from Token lab first.' }
+$token = (Get-Content -LiteralPath $AccessTokenPath -Raw).Trim()
+$origin = $UrlBase.TrimEnd('/')
+$clients = foreach ($customer in @($ClienteA, $ClienteB)) {
+    $http = [System.Net.Http.HttpClient]::new()
+    $http.DefaultRequestHeaders.Authorization = [System.Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $token)
+    $json = @{ clienteId = $customer; libroId = $LibroId; cantidad = 1 } | ConvertTo-Json -Compress
+    @{ Http = $http; Customer = $customer; Content = [System.Net.Http.StringContent]::new($json, [Text.Encoding]::UTF8, 'application/json') }
+}
 try {
-    foreach ($cliente in $clientes) {
-        $http = [System.Net.Http.HttpClient]::new()
-        $sesion = @{ Http = $http; Cliente = $cliente; Datos = $null }
-        $sesiones += $sesion
-        $html = $http.GetStringAsync($url).GetAwaiter().GetResult()
-        $token = [regex]::Match($html, 'name="__RequestVerificationToken"[^>]*value="([^"]+)"').Groups[1].Value
-        if (!$token) {
-            throw 'No se pudo leer el token del formulario de compra.'
-        }
-
-        $campos = [System.Collections.Generic.Dictionary[string,string]]::new()
-        $campos.Add('__RequestVerificationToken', $token)
-        $campos.Add('ClienteId', [string]$cliente)
-        $campos.Add('LibroId', [string]$LibroId)
-        $campos.Add('Cantidad', '1')
-        $sesion.Datos = [System.Net.Http.FormUrlEncodedContent]::new($campos)
-    }
-
-    # Las dos solicitudes se envían antes de esperar cualquiera de las respuestas.
-    $solicitudes = foreach ($sesion in $sesiones) {
-        $sesion.Http.PostAsync($url, $sesion.Datos)
-    }
-
-    $resultados = for ($i = 0; $i -lt $solicitudes.Count; $i++) {
-        $respuesta = $solicitudes[$i].GetAwaiter().GetResult()
+    # Start both purchases before waiting for either result.
+    $requests = foreach ($client in $clients) { $client.Http.PostAsync("$origin/api/compras", $client.Content) }
+    $results = for ($i = 0; $i -lt $requests.Count; $i++) {
+        $response = $requests[$i].GetAwaiter().GetResult()
         try {
-            $null = $respuesta.EnsureSuccessStatusCode()
-            $html = [System.Net.WebUtility]::HtmlDecode(
-                $respuesta.Content.ReadAsStringAsync().GetAwaiter().GetResult())
-            $pedido = [regex]::Match($html, 'Pedido #(\d+) confirmado')
-            $resultado = if ($pedido.Success) {
-                'COMMIT'
-            } elseif ($html.Contains('no tiene stock suficiente')) {
-                'Rechazada por stock'
-            } else {
-                throw "Respuesta inesperada para el cliente $($sesiones[$i].Cliente)."
-            }
-
-            [pscustomobject]@{
-                Cliente = $sesiones[$i].Cliente
-                Libro = $LibroId
-                Resultado = $resultado
-                Pedido = $pedido.Groups[1].Value
-            }
-        } finally {
-            $respuesta.Dispose()
-        }
+            $body = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json
+            [pscustomobject]@{ Customer = $clients[$i].Customer; Book = $LibroId; Status = [int]$response.StatusCode; Order = $body.pedidoId; Code = $body.code }
+        } finally { $response.Dispose() }
     }
-
-    $resultados | Format-Table
-    if (@($resultados | Where-Object Resultado -eq 'COMMIT').Count -ne 1) {
-        throw 'Se esperaba una compra confirmada y una rechazada. Usa un libro activo con stock 1.'
+    $results | Format-Table
+    if (@($results | Where-Object Status -eq 201).Count -ne 1 -or
+        @($results | Where-Object { $_.Status -eq 409 -and $_.Code -eq 'INSUFFICIENT_STOCK' }).Count -ne 1) {
+        throw 'Expected one confirmed purchase and one insufficient-stock rejection. Use a fresh active book with stock 1.'
     }
+    $book = (Invoke-RestMethod "$origin/api/libros/$LibroId")
+    if ($book.stock -ne 0) { throw 'Expected final stock 0.' }
+    'Verified: exactly one purchase committed and stock is 0.'
 } finally {
-    foreach ($sesion in $sesiones) {
-        if ($null -ne $sesion.Datos) {
-            $sesion.Datos.Dispose()
-        }
-        $sesion.Http.Dispose()
-    }
+    foreach ($client in $clients) { $client.Content.Dispose(); $client.Http.Dispose() }
 }
