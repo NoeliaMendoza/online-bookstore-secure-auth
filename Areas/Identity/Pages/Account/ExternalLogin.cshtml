@@ -1,0 +1,15 @@
+@page
+@model OnlineBookstore.Areas.Identity.Pages.Account.ExternalLoginModel
+@{
+    ViewData["Title"] = UiText.T("Create your account", "Crea tu cuenta");
+}
+<section class="account-screen" aria-labelledby="account-title">
+    <div class="account-heading"><h1 id="account-title">@UiText.T("Finish creating your account", "Finaliza la creación de tu cuenta")</h1><p>@UiText.T("Your identity was verified by", "Tu identidad fue verificada por") @Model.Provider.</p></div>
+    <div class="external-profile-card">
+        @if (Model.Picture is not null) { <img class="account-avatar" src="@Model.Picture" width="56" height="56" alt="@UiText.T("Profile picture", "Foto de perfil") · @Model.Provider" referrerpolicy="no-referrer" /> }
+        <div><strong>@(Model.DisplayName ?? Model.Provider)</strong><span>@Model.Email</span><span class="verified-label">@UiText.T("Verified email", "Correo verificado")</span></div>
+    </div>
+    <p class="muted-copy">@UiText.T("Use this email to create your OnlineBookstore account.", "Usa este correo para crear tu cuenta de OnlineBookstore.")</p>
+    <form asp-page-handler="Confirmation" method="post"><input asp-for="ReturnUrl" type="hidden" /><button type="submit" class="btn btn-primary auth-submit">@UiText.T("Create account", "Crear cuenta")</button></form>
+    <p class="auth-register"><a asp-page="./Login">@UiText.T("Back to sign in", "Volver al inicio de sesión")</a></p>
+</section>

@@ -1,11 +1,10 @@
 @page
 @{
     Response.StatusCode = 403;
-    ViewData["Title"] = "Acceso denegado";
+    ViewData["Title"] = UiText.T("Access denied", "Acceso denegado");
 }
-
-<section class="cuenta-panel form-panel" aria-labelledby="titulo-cuenta">
-    <h1 id="titulo-cuenta">Acceso denegado</h1>
-    <p>Tu cuenta no tiene permiso para acceder a esta página.</p>
-    <a asp-area="" asp-controller="Libros" asp-action="Index" class="btn btn-outline-secondary">Volver al catálogo</a>
+<section class="account-screen" aria-labelledby="access-denied-title">
+    <span class="http-status http-status--error">403 Forbidden</span>
+    <div class="account-heading mt-3"><h1 id="access-denied-title">@UiText.T("Access denied", "Acceso denegado")</h1><p>@UiText.T("Your account does not have the permission required to access this page.", "Tu cuenta no tiene los permisos necesarios para acceder a esta página.")</p></div>
+    <a asp-area="" asp-controller="Libros" asp-action="Index" class="btn btn-primary">@UiText.T("Back to catalog", "Volver al catálogo")</a>
 </section>

@@ -1,14 +1,9 @@
 @page
 @model OnlineBookstore.Areas.Identity.Pages.Account.LogoutModel
 @{
-    ViewData["Title"] = "Cerrar sesión";
+    ViewData["Title"] = UiText.T("Sign out", "Cerrar sesión");
 }
-<section class="cuenta-panel form-panel" aria-labelledby="titulo-cuenta">
-    <h1 id="titulo-cuenta">Cerrar sesión</h1>
-    <p>¿Quieres cerrar la sesión de tu cuenta?</p>
-    <form method="post">
-        <input asp-for="ReturnUrl" type="hidden" />
-        <button type="submit" class="btn btn-primary">Cerrar sesión</button>
-        <a asp-area="" asp-controller="Libros" asp-action="Index" class="btn btn-link">Volver al catálogo</a>
-    </form>
+<section class="account-screen" aria-labelledby="sign-out-title">
+    <div class="account-heading"><h1 id="sign-out-title">@UiText.T("Sign out", "Cerrar sesión")</h1><p>@UiText.T("Are you sure you want to end your session?", "¿Seguro que quieres cerrar tu sesión?")</p></div>
+    <form method="post"><input asp-for="ReturnUrl" type="hidden" /><div class="form-actions"><a asp-area="" asp-controller="Libros" asp-action="Index" class="btn btn-outline-secondary">@UiText.T("Cancel", "Cancelar")</a><button type="submit" class="btn btn-primary">@UiText.T("Sign out", "Cerrar sesión")</button></div></form>
 </section>

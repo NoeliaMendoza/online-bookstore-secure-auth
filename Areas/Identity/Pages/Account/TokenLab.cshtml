@@ -1,0 +1,166 @@
+@page
+@model OnlineBookstore.Areas.Identity.Pages.Account.TokenLabModel
+@{
+    ViewData["Title"] = UiText.T("Token authentication", "Autenticación por tokens");
+    var statusText = Model.Status switch
+    {
+        200 => UiText.T("OK", "Correcto"),
+        401 => UiText.T("Unauthorized", "No autenticado"),
+        403 => UiText.T("Forbidden", "Acceso denegado"),
+        404 => UiText.T("Not found", "No encontrado"),
+        >= 500 => UiText.T("Server error", "Error del servidor"),
+        _ => ""
+    };
+    var statusClass = Model.Status is >= 200 and < 300 ? "success" : Model.Status is >= 400 ? "error" : "neutral";
+    var scenarioTitle = Model.Scenario switch
+    {
+        "none" => UiText.T("Without access token", "Sin token de acceso"),
+        "invalid" => UiText.T("Malformed token", "Token malformado"),
+        "local" => UiText.T("Local JWT · Valid access token", "JWT local · Token de acceso válido"),
+        "local-tampered" => UiText.T("Local JWT · Modified signature", "JWT local · Firma modificada"),
+        "local-modified-payload" => UiText.T("Local JWT · Modified payload", "JWT local · Payload modificado"),
+        "local-expired" => UiText.T("Local JWT · Expired token", "JWT local · Token expirado"),
+        "local-wrong-issuer" => UiText.T("Local JWT · Wrong issuer", "JWT local · Emisor incorrecto"),
+        "local-wrong-audience" => UiText.T("Local JWT · Wrong audience", "JWT local · Audiencia incorrecta"),
+        "auth0" => UiText.T("Auth0 · Access token", "Auth0 · Token de acceso"),
+        "auth0-tampered" => UiText.T("Auth0 · Modified signature", "Auth0 · Firma modificada"),
+        "auth0-id-token" => UiText.T("Auth0 · ID token", "Auth0 · Token de identidad"),
+        _ => Model.Scenario
+    };
+}
+<section class="token-lab" aria-labelledby="lab-title">
+    <header class="lab-heading">
+        <div>
+            <h1 id="lab-title">@UiText.T("Token authentication", "Autenticación por tokens")</h1>
+            <p>@UiText.T("Test access tokens, API permissions and HTTP responses.", "Prueba tokens de acceso, permisos de API y respuestas HTTP.")</p>
+        </div>
+        <span class="lab-security"><span aria-hidden="true">●</span> @UiText.T("HTTPS requests · Redacted tokens", "Solicitudes HTTPS · Tokens ocultos")</span>
+    </header>
+
+    <div class="lab-sessions" aria-label="@UiText.T("Authentication sessions", "Sesiones de autenticación")">
+        <article class="lab-session">
+            <div class="lab-session-title">
+                <span class="lab-service-icon lab-service-icon--local" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>
+                </span>
+                <div><h2>@UiText.T("Local JWT", "JWT local")</h2><p>HS256 · OnlineBookstore</p></div>
+                <span class="session-status @(Model.LocalSignedIn ? "session-status--active" : "")">@(Model.LocalSignedIn ? UiText.T("Signed in", "Sesión iniciada") : UiText.T("Signed out", "Sin sesión"))</span>
+            </div>
+            <div class="lab-session-foot">
+                <span class="config-status @(Model.LocalReady ? "config-status--ready" : "")"><span aria-hidden="true">●</span> @(Model.LocalReady ? UiText.T("Signing configured", "Firma configurada") : UiText.T("Signing key required", "Falta la clave de firma"))</span>
+                @if (!Model.LocalSignedIn)
+                {
+                    <a asp-page="./Login" asp-route-returnUrl="/Identity/Account/TokenLab" class="btn lab-action">@UiText.T("Sign in", "Iniciar sesión")</a>
+                }
+                else
+                {
+                    <form asp-page="./Logout" asp-route-returnUrl="/Identity/Account/TokenLab" method="post">
+                        <button type="submit" class="btn lab-action">@UiText.T("Sign out", "Cerrar sesión")</button>
+                    </form>
+                }
+            </div>
+            @if (Model.LocalSignedIn && Model.LocalReady && Model.Development)
+            {
+                <form asp-page-handler="DownloadLocalToken" method="post" class="mt-2">
+                    <button type="submit" class="btn btn-sm btn-link">@UiText.T("Download private test token", "Descargar token privado de prueba")</button>
+                </form>
+            }
+        </article>
+        <article class="lab-session">
+            <div class="lab-session-title">
+                <span class="lab-service-icon lab-service-icon--auth0" aria-hidden="true">
+                    <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24"><path d="M21.98 7.448L19.62 0H4.347L2.02 7.448c-1.352 4.312.03 9.206 3.815 12.015L12.007 24l6.157-4.552c3.755-2.81 5.182-7.688 3.815-12.015l-6.16 4.58l2.343 7.45l-6.157-4.597l-6.158 4.58l2.358-7.433l-6.188-4.55l7.63-.045L12.008 0l2.356 7.404l7.615.044z" /></svg>
+                </span>
+                <div><h2>Auth0</h2><p>@UiText.T("RS256 · External provider", "RS256 · Proveedor externo")</p></div>
+                <span class="session-status @(Model.Auth0SignedIn ? "session-status--active" : "")">@(Model.Auth0SignedIn ? UiText.T("Signed in", "Sesión iniciada") : UiText.T("Signed out", "Sin sesión"))</span>
+            </div>
+            @if (Model.Auth0SignedIn)
+            {
+                <div class="lab-account"><strong>@Model.Auth0Name</strong><span>@Model.Auth0Email</span></div>
+            }
+            <div class="lab-session-foot">
+                <span class="config-status @(Model.Auth0Ready ? "config-status--ready" : "")"><span aria-hidden="true">●</span> @(Model.Auth0Ready ? UiText.T("Provider configured", "Proveedor configurado") : UiText.T("Credentials required", "Faltan credenciales"))</span>
+                @if (Model.Auth0SignedIn)
+                {
+                    <form asp-page-handler="Auth0Logout" method="post"><button type="submit" class="btn lab-action">@UiText.T("Sign out", "Cerrar sesión")</button></form>
+                }
+                else if (Model.Auth0Ready)
+                {
+                    <form asp-page-handler="Auth0Login" method="post"><button type="submit" class="btn lab-action">@UiText.T("Sign in with Auth0", "Iniciar sesión con Auth0")</button></form>
+                }
+            </div>
+        </article>
+    </div>
+
+    <div class="lab-workspace">
+        <section class="lab-panel lab-request" aria-labelledby="request-title">
+            <div class="lab-panel-heading"><h2 id="request-title">@UiText.T("Request", "Solicitud")</h2><span class="http-method">GET</span></div>
+            <form asp-page-handler="Test" method="post">
+                <div class="auth-field">
+                    <label for="resource" class="form-label">@UiText.T("Protected resource", "Recurso protegido")</label>
+                    <select name="resource" id="resource" class="form-select">
+                        <option value="profile" selected="@(Model.Resource == "GET /api/secure/profile")">/api/secure/profile</option>
+                        <option value="orders" selected="@(Model.Resource == "GET /api/secure/orders")">/api/secure/orders</option>
+                    </select>
+                    <p class="lab-field-help">@UiText.T("Profile requires", "El perfil requiere") <code>read:profile</code>. @UiText.T("Orders require", "Los pedidos requieren") <code>read:orders</code>.</p>
+                </div>
+                <div class="auth-field">
+                    <label for="scenario" class="form-label">@UiText.T("Test scenario", "Escenario de prueba")</label>
+                    <select name="scenario" id="scenario" class="form-select">
+                        <option value="none" selected="@(Model.Scenario == "none")">@UiText.T("Without access token", "Sin token de acceso")</option>
+                        <option value="invalid" selected="@(Model.Scenario == "invalid")">@UiText.T("Malformed token", "Token malformado")</option>
+                        @if (Model.LocalReady && Model.LocalSignedIn)
+                        {
+                            <optgroup label="@UiText.T("Local JWT", "JWT local")">
+                                <option value="local" selected="@(Model.Scenario == "local")">@UiText.T("Valid access token", "Token de acceso válido")</option>
+                                <option value="local-tampered" selected="@(Model.Scenario == "local-tampered")">@UiText.T("Modified signature", "Firma modificada")</option>
+                                <option value="local-modified-payload" selected="@(Model.Scenario == "local-modified-payload")">@UiText.T("Modified payload with original signature", "Payload modificado con firma original")</option>
+                                @if (Model.Development)
+                                {
+                                    <option value="local-expired" selected="@(Model.Scenario == "local-expired")">@UiText.T("Expired token", "Token expirado")</option>
+                                    <option value="local-wrong-issuer" selected="@(Model.Scenario == "local-wrong-issuer")">@UiText.T("Wrong issuer", "Emisor incorrecto")</option>
+                                    <option value="local-wrong-audience" selected="@(Model.Scenario == "local-wrong-audience")">@UiText.T("Wrong audience", "Audiencia incorrecta")</option>
+                                }
+                            </optgroup>
+                        }
+                        @if (Model.Auth0SignedIn)
+                        {
+                            <optgroup label="Auth0">
+                                <option value="auth0" selected="@(Model.Scenario == "auth0")">@UiText.T("Access token", "Token de acceso")</option>
+                                <option value="auth0-tampered" selected="@(Model.Scenario == "auth0-tampered")">@UiText.T("Modified signature", "Firma modificada")</option>
+                                <option value="auth0-id-token" selected="@(Model.Scenario == "auth0-id-token")">@UiText.T("ID token sent to the API", "ID token enviado a la API")</option>
+                            </optgroup>
+                        }
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary lab-send">@UiText.T("Send request", "Enviar solicitud") <span aria-hidden="true">→</span></button>
+            </form>
+        </section>
+
+        <section class="lab-panel lab-response" aria-labelledby="response-title" aria-live="polite">
+            <div class="lab-panel-heading">
+                <h2 id="response-title">@UiText.T("Response", "Respuesta")</h2>
+                @if (Model.Status is not null) { <span class="http-status http-status--@statusClass">HTTP @Model.Status @statusText</span> }
+            </div>
+            @if (Model.Result is null)
+            {
+                <div class="lab-empty">
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg>
+                    <strong>@UiText.T("No request sent", "No se ha enviado una solicitud")</strong>
+                    <p>@UiText.T("Send a request to inspect the API response.", "Envía una solicitud para examinar la respuesta de la API.")</p>
+                </div>
+            }
+            else
+            {
+                <div class="lab-response-meta"><code>@Model.Resource</code><span>@scenarioTitle</span></div>
+                <h3 class="lab-code-label">@UiText.T("Response body", "Cuerpo de respuesta")</h3>
+                <pre class="lab-code"><code>@Model.Result</code></pre>
+                @if (Model.TokenDetails is not null)
+                {
+                    <h3 class="lab-code-label">@UiText.T("Decoded JWT", "JWT decodificado") <span>@UiText.T("Unverified preview · Signature redacted", "Vista sin verificar · Firma oculta")</span></h3>
+                    <pre class="lab-code"><code>@Model.TokenDetails</code></pre>
+                }
+            }
+        </section>
+    </div>
+</section>

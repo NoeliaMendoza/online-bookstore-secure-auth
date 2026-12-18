@@ -1,0 +1,32 @@
+@page
+@model OnlineBookstore.Areas.Identity.Pages.Account.LinkedAccountsModel
+@{
+    ViewData["Title"] = UiText.T("Linked accounts", "Cuentas vinculadas");
+}
+<section class="editor-page">
+    <a asp-page="./Profile" class="back-link">@UiText.T("← Back to profile", "← Volver al perfil")</a>
+    <div class="page-heading"><div><h1>@UiText.T("Linked accounts", "Cuentas vinculadas")</h1><p>@UiText.T("Manage the providers you use to sign in.", "Gestiona los proveedores que utilizas para iniciar sesión.")</p></div></div>
+    @if (Model.StatusMessage is not null) { <div class="alert alert-info app-alert" role="status">@Model.StatusMessage</div> }
+    <section class="form-panel editor-form">
+        <h2>@UiText.T("Connected providers", "Proveedores conectados")</h2>
+        @if (Model.Linked.Count == 0) { <p class="muted-copy">@UiText.T("No external providers are connected.", "No hay proveedores externos conectados.")</p> }
+        @foreach (var login in Model.Linked)
+        {
+            <div class="linked-provider"><div class="linked-provider-head"><h3>@login.ProviderDisplayName</h3>
+                @if (Model.CanRemove)
+                {
+                    <form asp-page-handler="Remove" method="post" data-confirm="@UiText.T("Remove this sign-in method?", "¿Eliminar este método de acceso?")"><input type="hidden" name="provider" value="@login.LoginProvider" /><input type="hidden" name="providerKey" value="@login.ProviderKey" /><button type="submit" class="btn btn-sm btn-quiet-danger">@UiText.T("Remove", "Eliminar")</button></form>
+                }
+                else { <span class="session-status">@UiText.T("Required", "Requerido")</span> }
+            </div></div>
+        }
+        @if (Model.Available.Count > 0)
+        {
+            <h2 class="mt-4">@UiText.T("Available providers", "Proveedores disponibles")</h2>
+            @foreach (var provider in Model.Available)
+            {
+                <form asp-page-handler="Link" method="post" class="mb-2"><button type="submit" name="provider" value="@provider.Name" class="btn btn-outline-secondary w-100">@UiText.T("Connect", "Conectar") @provider.DisplayName →</button></form>
+            }
+        }
+    </section>
+</section>

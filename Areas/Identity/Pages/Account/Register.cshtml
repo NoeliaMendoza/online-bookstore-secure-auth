@@ -1,32 +1,22 @@
 @page
 @model OnlineBookstore.Areas.Identity.Pages.Account.RegisterModel
 @{
-    ViewData["Title"] = "Crear cuenta";
+    ViewData["Title"] = UiText.T("Create account", "Crear cuenta");
 }
-<section class="cuenta-panel form-panel" aria-labelledby="titulo-cuenta">
-    <h1 id="titulo-cuenta">Crear cuenta</h1>
-    <form method="post">
+<section class="account-screen account-screen--register" aria-labelledby="register-title">
+    <div class="account-heading"><h1 id="register-title">@UiText.T("Create account", "Crear cuenta")</h1><p>@UiText.T("Register to access your OnlineBookstore account.", "Regístrate para acceder a tu cuenta de OnlineBookstore.")</p></div>
+    <form method="post" class="auth-form">
         <input asp-for="ReturnUrl" type="hidden" />
         <div asp-validation-summary="ModelOnly" class="cuenta-error" role="alert"></div>
-
-        <div class="mb-3">
-            <label asp-for="Input.Correo" class="form-label"></label>
-            <input asp-for="Input.Correo" class="form-control" autocomplete="email" />
-            <span asp-validation-for="Input.Correo" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="Input.Contrasena" class="form-label"></label>
-            <input asp-for="Input.Contrasena" class="form-control" autocomplete="new-password" aria-describedby="requisitos-contrasena" />
-            <p id="requisitos-contrasena" class="form-text">Usa al menos 6 caracteres, con mayúscula, minúscula, número y símbolo.</p>
+        <div class="auth-field"><label asp-for="Input.Correo" class="form-label">@UiText.T("Email address", "Correo electrónico")</label><input asp-for="Input.Correo" class="form-control" autocomplete="email" placeholder="name@example.com" /><span asp-validation-for="Input.Correo" class="text-danger"></span></div>
+        <div class="auth-field">
+            <label asp-for="Input.Contrasena" class="form-label">@UiText.T("Password", "Contraseña")</label>
+            <div class="password-field"><input asp-for="Input.Contrasena" class="form-control" autocomplete="new-password" aria-describedby="password-requirements" placeholder="@UiText.T("Create a password", "Crea una contraseña")" /><button type="button" class="password-toggle" data-password-toggle aria-controls="Input_Contrasena" aria-pressed="false" hidden>@UiText.T("Show", "Mostrar")</button></div>
+            <p id="password-requirements" class="field-help">@UiText.T("At least 6 characters, including uppercase, lowercase, a number and a symbol.", "Al menos 6 caracteres, incluida una mayúscula, minúscula, número y símbolo.")</p>
             <span asp-validation-for="Input.Contrasena" class="text-danger"></span>
         </div>
-        <div class="mb-4">
-            <label asp-for="Input.ConfirmarContrasena" class="form-label"></label>
-            <input asp-for="Input.ConfirmarContrasena" class="form-control" autocomplete="new-password" />
-            <span asp-validation-for="Input.ConfirmarContrasena" class="text-danger"></span>
-        </div>
-
-        <button type="submit" class="btn btn-primary w-100">Registrarme</button>
+        <div class="auth-field"><label asp-for="Input.ConfirmarContrasena" class="form-label">@UiText.T("Confirm password", "Confirmar contraseña")</label><div class="password-field"><input asp-for="Input.ConfirmarContrasena" class="form-control" autocomplete="new-password" placeholder="@UiText.T("Repeat password", "Repite la contraseña")" /><button type="button" class="password-toggle" data-password-toggle aria-controls="Input_ConfirmarContrasena" aria-pressed="false" hidden>@UiText.T("Show", "Mostrar")</button></div><span asp-validation-for="Input.ConfirmarContrasena" class="text-danger"></span></div>
+        <button type="submit" class="btn btn-primary auth-submit">@UiText.T("Create account", "Crear cuenta")</button>
     </form>
-    <p class="cuenta-enlace">¿Ya tienes cuenta? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Inicia sesión</a></p>
+    <p class="auth-register">@UiText.T("Already have an account?", "¿Ya tienes una cuenta?") <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">@UiText.T("Sign in", "Iniciar sesión")</a></p>
 </section>

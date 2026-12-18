@@ -1,0 +1,39 @@
+@page
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using OnlineBookstore.Infraestructura
+@attribute [Authorize]
+@{
+    ViewData["Title"] = UiText.T("Profile", "Perfil");
+    var accountEmail = User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name;
+    var role = User.IsInRole(AdministracionCuentas.Rol) ? UiText.T("Administrator", "Administrador") : UiText.T("Customer", "Cliente");
+}
+<div class="page-heading workspace-heading"><div><h1>@UiText.T("My account", "Mi cuenta")</h1><p>@UiText.T("Profile details and linked identity providers.", "Datos del perfil y proveedores de identidad vinculados.")</p></div><a class="btn btn-primary main-action" asp-page="./TokenLab">@UiText.T("Test protected API →", "Probar API protegida →")</a></div>
+<div class="profile-layout">
+    <section class="form-panel profile-panel" aria-labelledby="profile-title">
+        <div class="profile-header"><div class="profile-avatar-large" aria-hidden="true">@(string.IsNullOrWhiteSpace(accountEmail) ? "?" : accountEmail[0].ToString().ToUpperInvariant())</div><div><h2 id="profile-title">@UiText.T("Account", "Cuenta")</h2><p>@accountEmail</p></div></div>
+        <dl class="profile-details"><div><dt>@UiText.T("Account email", "Correo de la cuenta")</dt><dd>@accountEmail</dd></div><div><dt>@UiText.T("Local access", "Acceso local")</dt><dd><span class="session-status session-status--active">@role</span></dd></div></dl>
+        <form asp-page="./Logout" asp-route-returnUrl="/" method="post"><button type="submit" class="btn btn-outline-secondary w-100">@UiText.T("Sign out", "Cerrar sesión")</button></form>
+    </section>
+    <section class="form-panel profile-panel" aria-labelledby="providers-title">
+        <div class="panel-heading"><h2 id="providers-title">@UiText.T("Linked identities", "Identidades vinculadas")</h2></div>
+        @foreach (var provider in new[] { GoogleSignIn.Scheme, GitHubSignIn.Scheme })
+        {
+            var name = User.FindFirstValue(ExternalSignIn.ProfileClaim(provider, "name"));
+            var email = User.FindFirstValue(ExternalSignIn.ProfileClaim(provider, "email"));
+            var picture = ExternalSignIn.PictureUrl(provider, User.FindFirstValue(ExternalSignIn.ProfileClaim(provider, "picture")));
+            var linked = name is not null || email is not null || picture is not null;
+            <article class="linked-provider">
+                <div class="linked-provider-head"><h3>@provider</h3><span class="session-status @(linked ? "session-status--active" : "")">@(linked ? UiText.T("Profile available", "Perfil disponible") : UiText.T("No profile", "Sin perfil"))</span></div>
+                @if (linked)
+                {
+                    <div class="linked-profile">
+                        @if (picture is not null) { <img class="account-avatar" src="@picture" width="48" height="48" alt="@UiText.T("Profile picture", "Foto de perfil") · @provider" referrerpolicy="no-referrer" /> }
+                        <div><strong>@(name ?? UiText.T("Name unavailable", "Nombre no disponible"))</strong><span>@(email ?? UiText.T("Email unavailable", "Correo no disponible"))</span></div>
+                    </div>
+                }
+            </article>
+        }
+        <a class="btn btn-outline-secondary w-100" asp-page="./LinkedAccounts">@UiText.T("Manage linked accounts →", "Gestionar cuentas vinculadas →")</a>
+    </section>
+</div>
