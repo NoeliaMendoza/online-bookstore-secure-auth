@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="An internal error occurred while processing the request." xml:space="preserve"><value>Ocurrió un error interno al procesar la solicitud.</value></data>
+  <data name="Another operation modified the data concurrently." xml:space="preserve"><value>Otra operación modificó los datos al mismo tiempo.</value></data>
+  <data name="Author" xml:space="preserve"><value>Autor</value></data>
+  <data name="Book" xml:space="preserve"><value>Libro</value></data>
+  <data name="Confirm password" xml:space="preserve"><value>Confirmar contraseña</value></data>
+  <data name="Confirm your password." xml:space="preserve"><value>Confirma la contraseña.</value></data>
+  <data name="Customer" xml:space="preserve"><value>Cliente</value></data>
+  <data name="Email address" xml:space="preserve"><value>Correo electrónico</value></data>
+  <data name="Enter a password." xml:space="preserve"><value>Introduce una contraseña.</value></data>
+  <data name="Enter a price between 0 and 99,999,999.99." xml:space="preserve"><value>Introduce un precio entre 0 y 99.999.999,99.</value></data>
+  <data name="Enter a valid email address." xml:space="preserve"><value>Introduce un correo electrónico válido.</value></data>
+  <data name="Enter an ISBN-10 or ISBN-13 without spaces or hyphens." xml:space="preserve"><value>Introduce un ISBN-10 o ISBN-13 sin espacios ni guiones.</value></data>
+  <data name="Enter the author name." xml:space="preserve"><value>Introduce el nombre del autor.</value></data>
+  <data name="Enter the book title." xml:space="preserve"><value>Introduce el título del libro.</value></data>
+  <data name="Enter the book." xml:space="preserve"><value>Introduce el libro.</value></data>
+  <data name="Enter the customer." xml:space="preserve"><value>Introduce el cliente.</value></data>
+  <data name="Enter the initial stock." xml:space="preserve"><value>Introduce las existencias iniciales.</value></data>
+  <data name="Enter the price." xml:space="preserve"><value>Introduce el precio.</value></data>
+  <data name="Enter the quantity." xml:space="preserve"><value>Introduce la cantidad.</value></data>
+  <data name="Enter your email address." xml:space="preserve"><value>Introduce tu correo electrónico.</value></data>
+  <data name="Enter your password." xml:space="preserve"><value>Introduce tu contraseña.</value></data>
+  <data name="External sign-in could not be completed. Please try again." xml:space="preserve"><value>No se pudo completar el inicio de sesión externo. Inténtalo de nuevo.</value></data>
+  <data name="Include a lowercase letter in the password." xml:space="preserve"><value>Incluye una letra minúscula en la contraseña.</value></data>
+  <data name="Include a number in the password." xml:space="preserve"><value>Incluye un número en la contraseña.</value></data>
+  <data name="Include a symbol in the password." xml:space="preserve"><value>Incluye un símbolo en la contraseña.</value></data>
+  <data name="Include an uppercase letter in the password." xml:space="preserve"><value>Incluye una letra mayúscula en la contraseña.</value></data>
+  <data name="Initial stock" xml:space="preserve"><value>Existencias iniciales</value></data>
+  <data name="Initial stock must be zero or greater." xml:space="preserve"><value>Las existencias iniciales deben ser mayores o iguales a cero.</value></data>
+  <data name="Password" xml:space="preserve"><value>Contraseña</value></data>
+  <data name="Present a valid access token." xml:space="preserve"><value>Presenta un token de acceso válido.</value></data>
+  <data name="Price" xml:space="preserve"><value>Precio</value></data>
+  <data name="Provide a valid credential." xml:space="preserve"><value>Proporciona una credencial válida.</value></data>
+  <data name="Provider calls are temporarily suspended." xml:space="preserve"><value>Las llamadas al proveedor están suspendidas temporalmente.</value></data>
+  <data name="Quantity" xml:space="preserve"><value>Cantidad</value></data>
+  <data name="Quantity must be greater than zero." xml:space="preserve"><value>La cantidad debe ser mayor que cero.</value></data>
+  <data name="Remember me" xml:space="preserve"><value>Recordarme</value></data>
+  <data name="Review the request fields." xml:space="preserve"><value>Revisa los campos de la solicitud.</value></data>
+  <data name="Select a book." xml:space="preserve"><value>Selecciona un libro.</value></data>
+  <data name="Select a customer." xml:space="preserve"><value>Selecciona un cliente.</value></data>
+  <data name="Send the request with Content-Type application/json." xml:space="preserve"><value>Envía la solicitud con Content-Type application/json.</value></data>
+  <data name="The access token lacks the required permission." xml:space="preserve"><value>El token de acceso no tiene el permiso requerido.</value></data>
+  <data name="The account could not be created. Check your information and try again." xml:space="preserve"><value>No se pudo crear la cuenta. Verifica los datos e inténtalo de nuevo.</value></data>
+  <data name="The account could not be registered. If you already have an account, sign in and link the provider from your profile." xml:space="preserve"><value>No se pudo registrar la cuenta. Si ya tienes una cuenta, inicia sesión y vincula el proveedor desde tu perfil.</value></data>
+  <data name="The account was created or linked by another request. Please sign in again." xml:space="preserve"><value>La cuenta fue creada o vinculada por otra solicitud. Inicia sesión de nuevo.</value></data>
+  <data name="The book has insufficient stock." xml:space="preserve"><value>El libro no tiene existencias suficientes.</value></data>
+  <data name="The book ID must be greater than zero." xml:space="preserve"><value>El ID del libro debe ser mayor que cero.</value></data>
+  <data name="The book is unavailable for purchase." xml:space="preserve"><value>El libro no está disponible para compra.</value></data>
+  <data name="The book is unavailable or has insufficient stock." xml:space="preserve"><value>El libro no está disponible o no tiene existencias suficientes.</value></data>
+  <data name="The customer ID must be greater than zero." xml:space="preserve"><value>El ID del cliente debe ser mayor que cero.</value></data>
+  <data name="The database is temporarily unavailable." xml:space="preserve"><value>La base de datos no está disponible temporalmente.</value></data>
+  <data name="The email address can contain up to 256 characters." xml:space="preserve"><value>El correo admite hasta 256 caracteres.</value></data>
+  <data name="The email address is invalid." xml:space="preserve"><value>El correo electrónico no es válido.</value></data>
+  <data name="The email address or password is incorrect." xml:space="preserve"><value>El correo o la contraseña son incorrectos.</value></data>
+  <data name="The external account could not be linked. Please try signing in again." xml:space="preserve"><value>No se pudo vincular la cuenta externa. Intenta iniciar sesión nuevamente.</value></data>
+  <data name="The HTTP method is not allowed for this resource." xml:space="preserve"><value>El método HTTP no está permitido para este recurso.</value></data>
+  <data name="The notification provider did not respond in time." xml:space="preserve"><value>El proveedor de notificaciones no respondió a tiempo.</value></data>
+  <data name="The notification provider is temporarily unavailable." xml:space="preserve"><value>El proveedor de notificaciones no está disponible temporalmente.</value></data>
+  <data name="The notification provider is unavailable." xml:space="preserve"><value>El proveedor de notificaciones no está disponible.</value></data>
+  <data name="The notification provider returned an invalid response." xml:space="preserve"><value>El proveedor de notificaciones devolvió una respuesta inválida.</value></data>
+  <data name="The operation conflicts with stored data." xml:space="preserve"><value>La operación entra en conflicto con los datos almacenados.</value></data>
+  <data name="The password must be at least 6 characters long." xml:space="preserve"><value>La contraseña debe tener al menos 6 caracteres.</value></data>
+  <data name="The passwords do not match." xml:space="preserve"><value>Las contraseñas no coinciden.</value></data>
+  <data name="The provider did not respond within the timeout." xml:space="preserve"><value>El proveedor no respondió a tiempo.</value></data>
+  <data name="The provider did not supply a verified email address. Please sign in again." xml:space="preserve"><value>El proveedor no proporcionó un correo verificado. Inicia sesión de nuevo.</value></data>
+  <data name="The provider received the test message." xml:space="preserve"><value>El proveedor recibió el mensaje de prueba.</value></data>
+  <data name="The provider returned an invalid response." xml:space="preserve"><value>El proveedor devolvió una respuesta inválida.</value></data>
+  <data name="The purchase result could not be verified." xml:space="preserve"><value>No se pudo verificar el resultado de la compra.</value></data>
+  <data name="The purchase rollback could not be verified." xml:space="preserve"><value>No se pudo verificar la reversión de la compra.</value></data>
+  <data name="The purchase was rolled back before confirmation." xml:space="preserve"><value>La compra se revirtió antes de confirmarse.</value></data>
+  <data name="The request could not be processed." xml:space="preserve"><value>No se pudo procesar la solicitud.</value></data>
+  <data name="The request rate limit has been exceeded. Try again later." xml:space="preserve"><value>Se ha superado el límite de solicitudes. Inténtalo más tarde.</value></data>
+  <data name="The requested resource does not exist." xml:space="preserve"><value>El recurso solicitado no existe.</value></data>
+  <data name="The selected book does not exist." xml:space="preserve"><value>El libro seleccionado no existe.</value></data>
+  <data name="The selected customer does not exist." xml:space="preserve"><value>El cliente seleccionado no existe.</value></data>
+  <data name="The value has an invalid format." xml:space="preserve"><value>El valor tiene un formato inválido.</value></data>
+  <data name="This account cannot sign in." xml:space="preserve"><value>Esta cuenta no puede iniciar sesión.</value></data>
+  <data name="This email is already associated with an account." xml:space="preserve"><value>Este correo ya está asociado a una cuenta.</value></data>
+  <data name="This sign-in provider is unavailable." xml:space="preserve"><value>Este proveedor de identidad no está disponible.</value></data>
+  <data name="Title" xml:space="preserve"><value>Título</value></data>
+  <data name="Your account is temporarily locked. Please try again later." xml:space="preserve"><value>Tu cuenta está temporalmente bloqueada. Inténtalo más tarde.</value></data>
+  <data name="Your credential does not grant permission for this resource." xml:space="preserve"><value>Tu credencial no concede permiso para este recurso.</value></data>
+  <data name="Your external sign-in session expired. Please try again." xml:space="preserve"><value>Tu sesión de inicio de sesión externo ha expirado. Inténtalo de nuevo.</value></data>
+</root>
