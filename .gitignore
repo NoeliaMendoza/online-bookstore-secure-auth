@@ -3,6 +3,25 @@ obj/
 .vs/
 .idea/
 TestResults/
-.env
 *.user
 database/*.backup
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.secrets/
+.tokens/
+secrets.json
+secrets.*.json
+credentials.json
+credentials.*.json
+tokens.json
+tokens.*.json
+tokens.txt
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.ppk
