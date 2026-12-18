@@ -1,5 +1,5 @@
--- Migracion de Books.csv, Customers.csv y Orders.csv al modelo normalizado.
--- Ejecutar con psql desde este directorio:
+-- Migration of Books.csv, Customers.csv and Orders.csv to the normalized model.
+-- Run with psql from this directory:
 -- psql -U bookstore_user -d online_bookstorebd -f migracion_datos.sql
 
 BEGIN;
@@ -103,7 +103,7 @@ FROM detalle_pedido;
 
 COMMIT;
 
--- Comprobacion rapida de filas migradas.
+-- Quick check of the migrated rows.
 SELECT 'clientes' AS tabla, COUNT(*) AS filas FROM clientes
 UNION ALL
 SELECT 'libros', COUNT(*) FROM libros

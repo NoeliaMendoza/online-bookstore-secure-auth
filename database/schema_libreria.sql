@@ -1,5 +1,5 @@
--- Esquema normalizado para una librería en línea (PostgreSQL)
--- Un pedido puede contener uno o varios libros mediante detalle_pedido.
+-- Normalized schema for an online bookstore (PostgreSQL)
+-- An order can contain one or more books through detalle_pedido.
 
 DROP TABLE IF EXISTS detalle_pedido;
 DROP TABLE IF EXISTS pedidos;
@@ -47,7 +47,7 @@ CREATE TABLE detalle_pedido (
 CREATE INDEX idx_pedidos_cliente_id ON pedidos(cliente_id);
 CREATE INDEX idx_detalle_pedido_libro_id ON detalle_pedido(libro_id);
 
--- Total de un pedido:
+-- Total of an order:
 -- SELECT p.pedido_id, SUM(dp.cantidad * dp.precio_unitario) AS total
 -- FROM pedidos p
 -- JOIN detalle_pedido dp ON dp.pedido_id = p.pedido_id
