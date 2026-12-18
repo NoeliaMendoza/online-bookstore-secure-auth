@@ -1,44 +1,29 @@
-﻿@model PedidoDetalle
+@model PedidoDetalle
 @{
-    ViewData["Title"] = $"Pedido #{Model.Pedido.Id}";
+    ViewData["Title"] = UiText.T($"Order #{Model.Pedido.Id}", $"Pedido #{Model.Pedido.Id}");
 }
-<div class="page-heading">
-    <div>
-        <h1>Pedido #@Model.Pedido.Id</h1>
-        <p>@Model.Pedido.Cliente · @Model.Pedido.FechaUtc.ToString("dd/MM/yyyy HH:mm") UTC</p>
-    </div>
-    <a asp-action="Index" class="btn btn-outline-secondary">Volver a pedidos</a>
+<a asp-action="Index" class="back-link">@UiText.T("← Back to orders", "← Volver a pedidos")</a>
+<div class="page-heading workspace-heading"><div><h1>@UiText.T("Order", "Pedido") #@Model.Pedido.Id</h1><p>@UiText.T("Placed", "Fecha") @Model.Pedido.FechaUtc.ToString("yyyy-MM-dd HH:mm") UTC</p></div><partial name="_OrderStatus" model="Model.Pedido.Estado" /></div>
+<div class="metric-grid detail-metrics">
+    <article class="metric-card"><span>@UiText.T("Customer", "Cliente")</span><strong>@Model.Pedido.Cliente</strong></article>
+    <article class="metric-card"><span>@UiText.T("Units purchased", "Unidades compradas")</span><strong>@Model.Pedido.Unidades.ToString("N0")</strong></article>
+    <article class="metric-card metric-card--accent"><span>@UiText.T("Order total", "Total del pedido")</span><strong>@Model.Pedido.Total.ToString("N2")</strong></article>
 </div>
-
-<p>Estado <span class="order-state">@Model.Pedido.Estado</span></p>
-@if (Model.Lineas.Count == 0)
-{
-    <p>Este pedido no tiene libros registrados.</p>
-}
-else
-{
-    <div class="catalog-panel table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th scope="col">ID del libro</th><th scope="col">Libro</th>
-                    <th scope="col" class="text-end">Cantidad</th><th scope="col" class="text-end">Precio unitario</th>
-                    <th scope="col" class="text-end">Subtotal</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var linea in Model.Lineas)
+<section class="catalog-panel" aria-label="@UiText.T("Order items", "Artículos del pedido")">
+    <div class="table-toolbar"><div><h2>@UiText.T("Order items", "Artículos del pedido")</h2><p>@Model.Lineas.Count @UiText.T("line item(s)", "artículo(s)")</p></div></div>
+    @if (Model.Lineas.Count == 0)
+    {
+        <div class="empty-state"><h3>@UiText.T("No items recorded", "No hay artículos registrados")</h3><p>@UiText.T("This order has no associated books.", "Este pedido no tiene libros asociados.")</p></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table data-table align-middle">
+            <thead><tr><th scope="col">@UiText.T("Book ID", "ID del libro")</th><th scope="col">@UiText.T("Book", "Libro")</th><th scope="col" class="text-end">@UiText.T("Quantity", "Cantidad")</th><th scope="col" class="text-end">@UiText.T("Unit price", "Precio unitario")</th><th scope="col" class="text-end">Subtotal</th></tr></thead>
+            <tbody>@foreach (var linea in Model.Lineas)
                 {
-                    <tr>
-                        <td>@linea.LibroId</td><th scope="row">@linea.Titulo</th>
-                        <td class="text-end">@linea.Cantidad</td><td class="text-end">@linea.Precio.ToString("N2")</td>
-                        <td class="text-end">@((linea.Cantidad * linea.Precio).ToString("N2"))</td>
-                    </tr>
-                }
-            </tbody>
-            <tfoot>
-                <tr><th scope="row" colspan="4" class="text-end">Total</th><td class="text-end">@Model.Pedido.Total.ToString("N2")</td></tr>
-            </tfoot>
-        </table>
-    </div>
-}
+                    <tr><td class="record-id" data-label="@UiText.T("Book ID", "ID del libro")">#@linea.LibroId</td><th scope="row" class="book-title" data-label="@UiText.T("Book", "Libro")">@linea.Titulo</th><td class="text-end" data-label="@UiText.T("Quantity", "Cantidad")">@linea.Cantidad</td><td class="text-end" data-label="@UiText.T("Unit price", "Precio unitario")">@linea.Precio.ToString("N2")</td><td class="text-end money-value" data-label="Subtotal">@((linea.Cantidad * linea.Precio).ToString("N2"))</td></tr>
+                }</tbody>
+            <tfoot><tr><th scope="row" colspan="4" class="text-end">Total</th><td class="text-end money-value">@Model.Pedido.Total.ToString("N2")</td></tr></tfoot>
+        </table></div>
+    }
+</section>

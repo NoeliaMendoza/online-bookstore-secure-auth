@@ -1,4 +1,4 @@
-﻿namespace OnlineBookstore.Services;
+namespace OnlineBookstore.Services;
 
 public sealed class CircuitoNotificaciones(TimeProvider reloj, ILogger<CircuitoNotificaciones> logger)
 {
@@ -18,12 +18,12 @@ public sealed class CircuitoNotificaciones(TimeProvider reloj, ILogger<CircuitoN
     public async Task EjecutarAsync(Func<Task> enviar)
     {
         long intento;
-        // Se reserva bajo el mismo bloqueo la única llamada de prueba en HALF-OPEN.
+        // The single HALF-OPEN probe is reserved under the same lock.
         lock (bloqueo)
         {
             if (estado == "HALF-OPEN" || (estado == "OPEN" && reloj.GetUtcNow() < reintentarDesde))
             {
-                logger.LogInformation("Circuit Breaker {Estado}: llamada bloqueada antes del proveedor", estado);
+                logger.LogInformation("Circuit Breaker {Estado}: request blocked before contacting the provider", estado);
                 throw new CircuitoAbiertoException(estado);
             }
 
@@ -37,14 +37,14 @@ public sealed class CircuitoNotificaciones(TimeProvider reloj, ILogger<CircuitoN
 
         try
         {
-            // Se llama al proveedor fuera del bloqueo para permitir otras solicitudes.
+            // The provider is called outside the lock to allow other requests.
             await enviar();
         }
         catch (FalloProveedorException)
         {
             lock (bloqueo)
             {
-                // Una respuesta iniciada antes de un cambio de estado no altera el actual.
+                // A response initiated before a state change cannot alter the current state.
                 if (intento == generacion && (estado == "HALF-OPEN" || ++fallos >= Umbral))
                 {
                     reintentarDesde = reloj.GetUtcNow() + Espera;
@@ -56,7 +56,7 @@ public sealed class CircuitoNotificaciones(TimeProvider reloj, ILogger<CircuitoN
         }
         catch
         {
-            // Una prueba cancelada o interrumpida libera el turno sin contar un fallo del proveedor.
+            // A canceled or interrupted probe releases the slot without counting a provider failure.
             lock (bloqueo)
             {
                 if (intento == generacion && estado == "HALF-OPEN")
@@ -72,7 +72,7 @@ public sealed class CircuitoNotificaciones(TimeProvider reloj, ILogger<CircuitoN
         {
             if (intento == generacion)
             {
-                // Un envío exitoso interrumpe la racha de fallos consecutivos.
+                // A successful delivery resets the consecutive failure count.
                 fallos = 0;
                 if (estado == "HALF-OPEN")
                 {
@@ -91,4 +91,4 @@ public sealed class CircuitoNotificaciones(TimeProvider reloj, ILogger<CircuitoN
 }
 
 public sealed class CircuitoAbiertoException(string estado)
-    : Exception($"Circuit Breaker {estado}: llamada bloqueada sin contactar al proveedor.");
+    : Exception($"Circuit Breaker {estado}: request blocked without contacting the provider.");

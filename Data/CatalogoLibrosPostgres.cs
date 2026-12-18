@@ -49,7 +49,7 @@ public sealed class CatalogoLibrosPostgres(NpgsqlDataSource dataSource) : ICatal
             });
         }
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        // El conteo y la página consultan la misma versión del catálogo.
+        // The count and the page query the same catalog snapshot.
         await using var transaction = await connection.BeginTransactionAsync(
             System.Data.IsolationLevel.RepeatableRead, cancellationToken);
         await using var conteo = new NpgsqlCommand(
@@ -124,7 +124,7 @@ public sealed class CatalogoLibrosPostgres(NpgsqlDataSource dataSource) : ICatal
             """);
         AgregarDatosEditoriales(command, libro);
         command.Parameters.Add(new NpgsqlParameter { Value = libro.Stock.GetValueOrDefault() });
-        // PostgreSQL comprueba la unicidad incluso entre inserciones concurrentes.
+        // PostgreSQL enforces uniqueness even across concurrent inserts.
         command.Parameters.Add(new NpgsqlParameter
         {
             NpgsqlDbType = NpgsqlDbType.Varchar,
@@ -145,7 +145,7 @@ public sealed class CatalogoLibrosPostgres(NpgsqlDataSource dataSource) : ICatal
         return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
     }
 
-    // La baja lógica retira el libro del catálogo y conserva las referencias de pedidos.
+    // Logical deletion removes the book from the catalog and preserves order references.
     public async Task<bool> DesactivarAsync(long id, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand("""

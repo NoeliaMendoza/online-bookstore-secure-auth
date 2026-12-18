@@ -1,18 +1,19 @@
 @model LibroNuevoFormulario
 @{
-    ViewData["Title"] = "Registrar libro";
+    ViewData["Title"] = UiText.T("Add book", "Añadir libro");
 }
-
-<section class="registration-panel">
-    <h1>Registrar libro</h1>
-    <form asp-action="Crear" method="post" class="form-panel">
+<section class="editor-page">
+    <a asp-action="Index" class="back-link">@UiText.T("← Back to catalog", "← Volver al catálogo")</a>
+    <div class="page-heading"><div><h1>@UiText.T("Add a book", "Añadir un libro")</h1><p>@UiText.T("Enter the details and initial inventory.", "Introduce los datos y el inventario inicial.")</p></div></div>
+    <form asp-action="Crear" method="post" class="form-panel editor-form">
+        <div asp-validation-summary="ModelOnly" class="cuenta-error" role="alert"></div>
+        <h2>@UiText.T("Book details", "Datos del libro")</h2>
         <partial name="_CamposLibro" model="Model" />
-        <div class="mb-3">
-            <label asp-for="Stock" class="form-label"></label>
+        <div class="auth-field">
+            <label asp-for="Stock" class="form-label">@UiText.T("Initial stock", "Existencias iniciales")</label>
             <input asp-for="Stock" min="0" class="form-control" />
             <span asp-validation-for="Stock" class="text-danger"></span>
         </div>
-        <button type="submit" class="btn btn-primary">Guardar</button>
-        <a asp-action="Index" class="btn btn-link">Cancelar</a>
+        <div class="form-actions"><a asp-action="Index" class="btn btn-outline-secondary">@UiText.T("Cancel", "Cancelar")</a><button type="submit" class="btn btn-primary">@UiText.T("Save book", "Guardar libro")</button></div>
     </form>
 </section>

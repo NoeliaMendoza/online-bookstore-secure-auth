@@ -1,8 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using OnlineBookstore.Infraestructura;
+using Microsoft.AspNetCore.Mvc;
 using OnlineBookstore.Services;
 
 namespace OnlineBookstore.Controllers;
 
+[Authorize(Roles = AdministracionCuentas.Rol)]
 public sealed class DemoCircuitoController(
     IWebHostEnvironment ambiente,
     ProveedorMensajesSimulado proveedor,
@@ -51,11 +54,11 @@ public sealed class DemoCircuitoController(
         try
         {
             await adaptador.EnviarPruebaAsync(cancellationToken);
-            TempData["ResultadoCircuito"] = "El proveedor recibió el mensaje de prueba.";
+            TempData["ResultadoCircuito"] = UiText.Translate("The provider received the test message.");
         }
         catch (Exception ex) when (ex is CircuitoAbiertoException or FalloProveedorException)
         {
-            TempData["ResultadoCircuito"] = ex.Message;
+            TempData["ResultadoCircuito"] = UiText.Translate(ex.Message);
         }
 
         return RedirectToAction(nameof(Index));

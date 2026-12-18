@@ -17,7 +17,7 @@ public enum MotivoRechazoCompra
 }
 
 public sealed class ReversionCompraNoConfirmadaException(Exception causa)
-    : Exception("No se pudo verificar la reversión de la compra.", causa);
+    : Exception("The purchase rollback could not be verified.", causa);
 
 public sealed class CompraRechazadaException(MotivoRechazoCompra motivo, string mensaje, long? pedidoId = null)
     : Exception(mensaje)

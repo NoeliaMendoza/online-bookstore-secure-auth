@@ -1,0 +1,30 @@
+@model IReadOnlyList<AccountAdminRow>
+@{
+    ViewData["Title"] = UiText.T("Account management", "Gestión de cuentas");
+}
+<a asp-action="Index" class="back-link">@UiText.T("← Back to administration", "← Volver a administración")</a>
+<div class="page-heading workspace-heading"><div><h1>@UiText.T("Account management", "Gestión de cuentas")</h1><p>@UiText.T("Assign administrator access and link verified customer records.", "Asigna permisos de administración y vincula registros de clientes verificados.")</p></div></div>
+@if (TempData["AccountMessage"] is string message) { <div class="alert alert-info app-alert" role="status">@message</div> }
+<section class="catalog-panel" aria-label="@UiText.T("Registered accounts", "Cuentas registradas")">
+    <div class="table-toolbar"><div><h2>@UiText.T("Registered accounts", "Cuentas registradas")</h2><p>@Model.Count @UiText.T("accounts", "cuentas")</p></div></div>
+    <div class="table-responsive"><table class="table data-table align-middle">
+        <thead><tr><th>@UiText.T("Email", "Correo")</th><th>@UiText.T("Role", "Rol")</th><th>@UiText.T("Customer link", "Vínculo de cliente")</th><th>@UiText.T("Actions", "Acciones")</th></tr></thead>
+        <tbody>
+        @foreach (var account in Model)
+        {
+            <tr>
+                <th scope="row" class="customer-name" data-label="@UiText.T("Email", "Correo")">@account.Email</th>
+                <td data-label="@UiText.T("Role", "Rol")"><span class="session-status @(account.IsAdministrator ? "session-status--active" : "")">@(account.IsAdministrator ? UiText.T("Administrator", "Administrador") : UiText.T("Customer", "Cliente"))</span></td>
+                <td data-label="@UiText.T("Customer link", "Vínculo de cliente")">
+                    @if (account.CustomerId is long customerId) { <span>#@customerId</span> }
+                    else { <form asp-action="LinkCustomer" method="post" class="account-link-form" data-confirm="@UiText.T("Link this account only if you have verified the customer's identity.", "Vincula la cuenta solo si has verificado la identidad del cliente.")"><input type="hidden" name="userId" value="@account.Id" /><input type="number" name="customerId" min="1" required class="form-control form-control-sm" placeholder="@UiText.T("Customer ID", "ID del cliente")" aria-label="@UiText.T("Customer ID", "ID del cliente")" /><button type="submit" class="btn btn-sm btn-outline-secondary">@UiText.T("Link", "Vincular")</button></form> }
+                </td>
+                <td data-label="@UiText.T("Actions", "Acciones")">
+                    @if (account.IsCurrentAccount) { <span class="field-help">@UiText.T("Your account", "Tu cuenta")</span> }
+                    else { <form asp-action="SetAdministrator" method="post"><input type="hidden" name="userId" value="@account.Id" /><input type="hidden" name="administrator" value="@(account.IsAdministrator ? "false" : "true")" /><button type="submit" class="btn btn-sm @(account.IsAdministrator ? "btn-quiet-danger" : "btn-soft")">@(account.IsAdministrator ? UiText.T("Remove admin", "Quitar administrador") : UiText.T("Make admin", "Hacer administrador"))</button></form> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+</section>

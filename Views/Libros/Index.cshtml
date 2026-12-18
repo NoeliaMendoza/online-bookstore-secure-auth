@@ -1,88 +1,95 @@
 @model PaginaLibros
 @{
-    ViewData["Title"] = "Libros";
+    ViewData["Title"] = UiText.T("Books", "Libros");
 }
-
-<div class="page-heading">
+<div class="page-heading workspace-heading">
     <div>
-        <h1>Libros</h1>
-        <p>@Model.TotalLibros @(Model.Busqueda is null ? "libros en el catálogo" : "resultados")</p>
+        <h1>@UiText.T("Book catalog", "Catálogo de libros")</h1>
+        <p>@UiText.T("Browse and manage the bookstore inventory.", "Consulta y gestiona el inventario de la librería.")</p>
     </div>
-    <a asp-action="Crear" class="btn btn-primary">Registrar libro</a>
-</div>
-
-<form asp-action="Index" method="get" class="catalog-search">
-    <label for="q" class="visually-hidden">Buscar por ID, título o autor</label>
-    <input type="search" id="q" name="q" value="@Model.Busqueda" class="form-control"
-           placeholder="Buscar por ID, título o autor" />
-    <button type="submit" class="btn btn-outline-secondary">Buscar</button>
-    @if (Model.Busqueda is not null)
+    @if (User.IsInRole(AdministracionCuentas.Rol))
     {
-        <a asp-action="Index" class="btn btn-link">Limpiar</a>
+        <a asp-action="Crear" class="btn btn-primary main-action"><span aria-hidden="true">＋</span> @UiText.T("Add book", "Añadir libro")</a>
     }
-</form>
-
+</div>
 @if (TempData["Mensaje"] is string mensaje)
 {
-    <p class="alert alert-success" role="status">@mensaje</p>
+    <div class="alert alert-success app-alert" role="status">@mensaje</div>
 }
-
-@if (Model.TotalLibros == 0)
-{
-    <p>@(Model.Busqueda is null ? "El catálogo no tiene libros registrados." : "No se encontraron libros para esta búsqueda.")</p>
-}
-else
-{
-    <section class="catalog-panel" aria-label="Catálogo de libros">
-    <div class="table-responsive">
-        <table class="table table-striped align-middle">
-            <thead>
-                <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">Título</th>
-                    <th scope="col">Autor</th>
-                    <th scope="col" class="text-end">Precio</th>
-                    <th scope="col" class="text-end">Stock</th>
-                    <th scope="col">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var libro in Model.Libros)
-                {
-                    <tr>
-                        <td>@libro.Id</td>
-                        <td class="book-title">@libro.Titulo</td>
-                        <td>@libro.Autor</td>
-                        <td class="text-end">@libro.Precio.ToString("N2")</td>
-                        <td class="text-end">@libro.Stock</td>
-                        <td class="book-actions">
-                            <a class="btn btn-sm btn-outline-secondary" asp-action="Editar" asp-route-id="@libro.Id">Editar</a>
-                            <form asp-action="Desactivar" asp-route-id="@libro.Id" asp-route-q="@Model.Busqueda" asp-route-pagina="@Model.Numero"
-                                  method="post" class="d-inline"
-                                  onsubmit="return confirm('¿Desactivar este libro?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger ms-2">Desactivar</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+<section class="catalog-panel" aria-label="@UiText.T("Book inventory", "Inventario de libros")">
+    <div class="table-toolbar">
+        <div><h2>@UiText.T("Inventory", "Inventario")</h2><p>@Model.TotalLibros.ToString("N0") @(Model.Busqueda is null ? UiText.T("books in catalog", "libros en el catálogo") : UiText.T("matching books", "libros encontrados"))</p></div>
+        <form asp-action="Index" method="get" class="catalog-search">
+            <label for="q" class="visually-hidden">@UiText.T("Search by ID, title or author", "Buscar por ID, título o autor")</label>
+            <div class="search-field">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.7" cy="10.7" r="6.7"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>
+                <input type="search" id="q" name="q" value="@Model.Busqueda" class="form-control" placeholder="@UiText.T("Search by ID, title or author", "Buscar por ID, título o autor")" />
+            </div>
+            <button type="submit" class="btn btn-outline-secondary">@UiText.T("Search", "Buscar")</button>
+            @if (Model.Busqueda is not null)
+            {
+                <a asp-action="Index" class="btn btn-link">@UiText.T("Clear", "Limpiar")</a>
+            }
+        </form>
     </div>
-    @if (Model.TotalPaginas > 1)
+    @if (Model.TotalLibros == 0)
     {
-        <nav aria-label="Páginas del catálogo" class="catalog-pagination">
-            @if (Model.Numero > 1)
-            {
-                <a class="btn btn-outline-secondary" asp-action="Index" asp-route-q="@Model.Busqueda" asp-route-pagina="1">Primera</a>
-                <a class="btn btn-outline-secondary" asp-action="Index" asp-route-q="@Model.Busqueda" asp-route-pagina="@(Model.Numero - 1)">Anterior</a>
-            }
-            <span aria-current="page">Página @Model.Numero de @Model.TotalPaginas</span>
-            @if (Model.Numero < Model.TotalPaginas)
-            {
-                <a class="btn btn-outline-secondary" asp-action="Index" asp-route-q="@Model.Busqueda" asp-route-pagina="@(Model.Numero + 1)">Siguiente</a>
-                <a class="btn btn-outline-secondary" asp-action="Index" asp-route-q="@Model.Busqueda" asp-route-pagina="@Model.TotalPaginas">Última</a>
-            }
-        </nav>
+        <div class="empty-state">
+            <h3>@(Model.Busqueda is null ? UiText.T("No books yet", "Todavía no hay libros") : UiText.T("No matching books", "No se encontraron libros"))</h3>
+            <p>@(Model.Busqueda is null ? UiText.T("Add a book to start building inventory.", "Añade un libro para comenzar el inventario.") : UiText.T("Try another title, author or ID.", "Prueba con otro título, autor o ID."))</p>
+            @if (Model.Busqueda is not null) { <a asp-action="Index" class="btn btn-outline-secondary">@UiText.T("View all books", "Ver todos los libros")</a> }
+        </div>
     }
-    </section>
-}
+    else
+    {
+        <div class="table-responsive">
+            <table class="table data-table align-middle">
+                <thead><tr>
+                    <th scope="col">ID</th><th scope="col">@UiText.T("Title", "Título")</th><th scope="col">@UiText.T("Author", "Autor")</th>
+                    <th scope="col" class="text-end">@UiText.T("Price", "Precio")</th><th scope="col" class="text-end">@UiText.T("Stock", "Existencias")</th><th scope="col" class="text-end">@UiText.T("Actions", "Acciones")</th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var libro in Model.Libros)
+                    {
+                        <tr>
+                            <td class="record-id" data-label="ID">#@libro.Id</td>
+                            <th scope="row" class="book-title" data-label="@UiText.T("Title", "Título")">@libro.Titulo</th>
+                            <td class="muted-cell" data-label="@UiText.T("Author", "Autor")">@libro.Autor</td>
+                            <td class="text-end money-value" data-label="@UiText.T("Price", "Precio")">@libro.Precio.ToString("N2")</td>
+                            <td class="text-end" data-label="@UiText.T("Stock", "Existencias")"><span class="stock-badge @(libro.Stock == 0 ? "stock-badge--empty" : libro.Stock <= 5 ? "stock-badge--low" : "stock-badge--available")">@libro.Stock</span></td>
+                            <td class="book-actions text-end" data-label="@UiText.T("Actions", "Acciones")">
+                                @if (libro.Stock > 0)
+                                {
+                                    <a class="btn btn-sm btn-soft" asp-controller="Compras" asp-action="Index" asp-route-libroId="@libro.Id" aria-label="@UiText.T("Purchase", "Comprar") @libro.Titulo">@UiText.T("Buy", "Comprar")</a>
+                                }
+                                @if (User.IsInRole(AdministracionCuentas.Rol))
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="Editar" asp-route-id="@libro.Id" aria-label="@UiText.T("Edit", "Editar") @libro.Titulo">@UiText.T("Edit", "Editar")</a>
+                                    <form asp-action="Desactivar" asp-route-id="@libro.Id" asp-route-q="@Model.Busqueda" asp-route-pagina="@Model.Numero" method="post" class="d-inline" data-confirm="@UiText.T("Deactivate this book? It will be removed from the active catalog.", "¿Desactivar este libro? Se retirará del catálogo activo.")">
+                                        <button type="submit" class="btn btn-sm btn-quiet-danger" aria-label="@UiText.T("Deactivate", "Desactivar") @libro.Titulo">@UiText.T("Deactivate", "Desactivar")</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.TotalPaginas > 1)
+        {
+            <nav aria-label="@UiText.T("Catalog pages", "Páginas del catálogo")" class="catalog-pagination">
+                @if (Model.Numero > 1)
+                {
+                    <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-q="@Model.Busqueda" asp-route-pagina="1">@UiText.T("First", "Primera")</a>
+                    <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-q="@Model.Busqueda" asp-route-pagina="@(Model.Numero - 1)">@UiText.T("Previous", "Anterior")</a>
+                }
+                <span aria-current="page">@UiText.T("Page", "Página") <strong>@Model.Numero</strong> @UiText.T("of", "de") @Model.TotalPaginas</span>
+                @if (Model.Numero < Model.TotalPaginas)
+                {
+                    <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-q="@Model.Busqueda" asp-route-pagina="@(Model.Numero + 1)">@UiText.T("Next", "Siguiente")</a>
+                    <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-q="@Model.Busqueda" asp-route-pagina="@Model.TotalPaginas">@UiText.T("Last", "Última")</a>
+                }
+            </nav>
+        }
+    }
+</section>

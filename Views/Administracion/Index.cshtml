@@ -1,27 +1,18 @@
 @model IReadOnlyList<PedidoResumen>
 @{
-    ViewData["Title"] = "Administración";
+    ViewData["Title"] = UiText.T("Administration", "Administración");
 }
-
-<div class="page-heading">
-    <h1>Administración</h1>
-    <div class="d-flex flex-wrap gap-2">
-        <a asp-controller="Libros" asp-action="Index" class="btn btn-outline-secondary">Gestionar catálogo</a>
-        <a asp-controller="Libros" asp-action="Crear" class="btn btn-primary">Registrar libro</a>
-    </div>
+<div class="page-heading workspace-heading">
+    <div><h1>@UiText.T("Administration", "Administración")</h1><p>@UiText.T("Manage inventory and review recent activity.", "Gestiona el inventario y revisa la actividad reciente.")</p></div>
+    <div class="d-flex flex-wrap gap-2"><a asp-action="Accounts" class="btn btn-outline-secondary">@UiText.T("Manage accounts", "Gestionar cuentas")</a><a asp-controller="Libros" asp-action="Index" class="btn btn-outline-secondary">@UiText.T("Manage catalog", "Gestionar catálogo")</a><a asp-controller="Libros" asp-action="Crear" class="btn btn-primary main-action">＋ @UiText.T("Add book", "Añadir libro")</a></div>
 </div>
-
-<section aria-labelledby="pedidos-recientes">
-    <div class="page-heading">
-        <h2 id="pedidos-recientes" class="h4 mb-0">Pedidos recientes</h2>
-        <a asp-controller="Pedidos" asp-action="Index" class="btn btn-outline-secondary">Ver todos</a>
-    </div>
-    @if (Model.Count == 0)
-    {
-        <p>No hay pedidos para mostrar.</p>
-    }
-    else
-    {
-        <partial name="_TablaPedidos" model="Model" />
-    }
+<div class="metric-grid" aria-label="@UiText.T("Recent order metrics", "Métricas de pedidos recientes")">
+    <article class="metric-card"><span>@UiText.T("Recent orders", "Pedidos recientes")</span><strong>@Model.Count.ToString("N0")</strong></article>
+    <article class="metric-card"><span>@UiText.T("Units in recent orders", "Unidades en pedidos recientes")</span><strong>@Model.Sum(order => order.Unidades).ToString("N0")</strong></article>
+    <article class="metric-card metric-card--accent"><span>@UiText.T("Recent order value", "Valor de pedidos recientes")</span><strong>@Model.Sum(order => order.Total).ToString("N2")</strong></article>
+</div>
+<section class="catalog-panel" aria-labelledby="recent-orders">
+    <div class="table-toolbar"><div><h2 id="recent-orders">@UiText.T("Recent orders", "Pedidos recientes")</h2><p>@UiText.T("Latest transactions recorded by the bookstore.", "Últimas transacciones registradas por la librería.")</p></div><a asp-controller="Pedidos" asp-action="Index" class="btn btn-outline-secondary">@UiText.T("View all orders →", "Ver todos los pedidos →")</a></div>
+    @if (Model.Count == 0) { <div class="empty-state"><h3>@UiText.T("No orders yet", "Todavía no hay pedidos")</h3><p>@UiText.T("New purchases will appear here.", "Las nuevas compras aparecerán aquí.")</p></div> }
+    else { <partial name="_TablaPedidos" model="Model" /> }
 </section>

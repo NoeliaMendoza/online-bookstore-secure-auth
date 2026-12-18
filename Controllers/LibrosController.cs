@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using OnlineBookstore.Infraestructura;
 using Microsoft.AspNetCore.Mvc;
 using OnlineBookstore.Data;
 using OnlineBookstore.Models;
@@ -13,8 +15,10 @@ public sealed class LibrosController(ICatalogoLibros catalogo, IEdicionLibros ed
     }
 
     [HttpGet]
+    [Authorize(Roles = AdministracionCuentas.Rol)]
     public IActionResult Crear() => View(new LibroNuevoFormulario { Stock = 0 });
 
+    [Authorize(Roles = AdministracionCuentas.Rol)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Crear(LibroNuevoFormulario libro, CancellationToken cancellationToken)
@@ -25,17 +29,19 @@ public sealed class LibrosController(ICatalogoLibros catalogo, IEdicionLibros ed
         }
 
         var id = await edicion.CrearAsync(libro, cancellationToken);
-        TempData["Mensaje"] = "Libro registrado.";
+        TempData["Mensaje"] = UiText.T("Book added successfully.", "Libro añadido correctamente.");
         return RedirectToAction(nameof(Index), new { q = id });
     }
 
     [HttpGet]
+    [Authorize(Roles = AdministracionCuentas.Rol)]
     public async Task<IActionResult> Editar(long id, CancellationToken cancellationToken)
     {
         var libro = await edicion.BuscarAsync(id, cancellationToken);
         return libro is null ? NotFound() : View(libro);
     }
 
+    [Authorize(Roles = AdministracionCuentas.Rol)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Editar(long id, LibroFormulario libro, CancellationToken cancellationToken)
@@ -50,10 +56,11 @@ public sealed class LibrosController(ICatalogoLibros catalogo, IEdicionLibros ed
             return NotFound();
         }
 
-        TempData["Mensaje"] = "Libro actualizado.";
+        TempData["Mensaje"] = UiText.T("Book updated successfully.", "Libro actualizado correctamente.");
         return RedirectToAction(nameof(Index), new { q = id });
     }
 
+    [Authorize(Roles = AdministracionCuentas.Rol)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Desactivar(long id, long pagina, string? q, CancellationToken cancellationToken)
@@ -63,7 +70,7 @@ public sealed class LibrosController(ICatalogoLibros catalogo, IEdicionLibros ed
             return NotFound();
         }
 
-        TempData["Mensaje"] = "Libro desactivado.";
+        TempData["Mensaje"] = UiText.T("Book deactivated successfully.", "Libro desactivado correctamente.");
         return RedirectToAction(nameof(Index), new { pagina, q });
     }
 }

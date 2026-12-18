@@ -1,11 +1,14 @@
 @model LibroFormulario
 @{
-    ViewData["Title"] = "Editar libro";
+    ViewData["Title"] = UiText.T("Edit book", "Editar libro");
 }
-
-<h1>Editar libro</h1>
-<form asp-action="Editar" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" class="form-panel">
-    <partial name="_CamposLibro" model="Model" />
-    <button type="submit" class="btn btn-primary">Guardar</button>
-    <a asp-action="Index" class="btn btn-link">Cancelar</a>
-</form>
+<section class="editor-page">
+    <a asp-action="Index" class="back-link">@UiText.T("← Back to catalog", "← Volver al catálogo")</a>
+    <div class="page-heading"><div><h1>@UiText.T("Edit book", "Editar libro")</h1><p>@UiText.T("Update the title, author or price.", "Actualiza el título, autor o precio.")</p></div></div>
+    <form asp-action="Editar" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" class="form-panel editor-form">
+        <div asp-validation-summary="ModelOnly" class="cuenta-error" role="alert"></div>
+        <h2>@UiText.T("Book details", "Datos del libro")</h2>
+        <partial name="_CamposLibro" model="Model" />
+        <div class="form-actions"><a asp-action="Index" class="btn btn-outline-secondary">@UiText.T("Cancel", "Cancelar")</a><button type="submit" class="btn btn-primary">@UiText.T("Save changes", "Guardar cambios")</button></div>
+    </form>
+</section>

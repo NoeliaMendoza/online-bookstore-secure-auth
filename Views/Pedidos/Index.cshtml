@@ -1,42 +1,29 @@
 @model PaginaPedidos
 @{
-    ViewData["Title"] = "Pedidos";
+    ViewData["Title"] = UiText.T("Orders", "Pedidos");
 }
-<div class="page-heading">
-    <h1>Pedidos</h1>
-    <a asp-controller="Compras" asp-action="Index" class="btn btn-primary">Nueva compra</a>
-</div>
-
-<form asp-action="Index" method="get" class="order-search">
-    <label for="pedidoId" class="visually-hidden">ID del pedido</label>
-    <input id="pedidoId" name="pedidoId" value="@Model.IdBuscado" type="number" min="1"
-           placeholder="ID del pedido" class="form-control" required />
-    <button class="btn btn-outline-secondary">Buscar</button>
-    @if (Model.IdBuscado.HasValue)
+<div class="page-heading workspace-heading"><div><h1>@UiText.T("Orders", "Pedidos")</h1><p>@UiText.T("Review order history and track purchase details.", "Consulta el historial y los detalles de tus compras.")</p></div><a asp-controller="Compras" asp-action="Index" class="btn btn-primary main-action"><span aria-hidden="true">＋</span> @UiText.T("New purchase", "Nueva compra")</a></div>
+<section class="catalog-panel" aria-label="@UiText.T("Order history", "Historial de pedidos")">
+    <div class="table-toolbar">
+        <div><h2>@UiText.T("Order history", "Historial de pedidos")</h2><p>@(Model.IdBuscado.HasValue ? UiText.T($"Showing order #{Model.IdBuscado}", $"Mostrando pedido #{Model.IdBuscado}") : UiText.T($"Page {Model.Pagina}", $"Página {Model.Pagina}"))</p></div>
+        <form asp-action="Index" method="get" class="order-search">
+            <label for="pedidoId" class="visually-hidden">@UiText.T("Order ID", "ID del pedido")</label>
+            <input id="pedidoId" name="pedidoId" value="@Model.IdBuscado" type="number" min="1" placeholder="@UiText.T("Order ID", "ID del pedido")" class="form-control" required />
+            <button class="btn btn-outline-secondary">@UiText.T("Search", "Buscar")</button>
+            @if (Model.IdBuscado.HasValue) { <a asp-action="Index" class="btn btn-link">@UiText.T("Clear", "Limpiar")</a> }
+        </form>
+    </div>
+    @if (Model.Pedidos.Count == 0)
     {
-        <a asp-action="Index" class="btn btn-link">Ver todos</a>
+        <div class="empty-state"><h3>@(Model.IdBuscado.HasValue ? UiText.T("Order not found", "Pedido no encontrado") : UiText.T("No orders yet", "Todavía no hay pedidos"))</h3><p>@(Model.IdBuscado.HasValue ? UiText.T("Check the order ID and search again.", "Verifica el ID del pedido y vuelve a buscar.") : UiText.T("Confirmed purchases will appear here.", "Las compras confirmadas aparecerán aquí."))</p></div>
     }
-</form>
-
-@if (Model.Pedidos.Count == 0)
-{
-    <p>No hay pedidos para mostrar.</p>
-}
-else
-{
-    <partial name="_TablaPedidos" model="Model.Pedidos" />
-}
-@if (Model.Pagina > 1 || Model.HaySiguiente)
-{
-    <nav aria-label="Páginas de pedidos" class="catalog-pagination">
-        @if (Model.Pagina > 1)
-        {
-            <a asp-action="Index" asp-route-pagina="@(Model.Pagina - 1)" class="btn btn-outline-secondary">Anterior</a>
-        }
-        <span aria-current="page">Página @Model.Pagina</span>
-        @if (Model.HaySiguiente)
-        {
-            <a asp-action="Index" asp-route-pagina="@(Model.Pagina + 1)" class="btn btn-outline-secondary">Siguiente</a>
-        }
-    </nav>
-}
+    else { <partial name="_TablaPedidos" model="Model.Pedidos" /> }
+    @if (Model.Pagina > 1 || Model.HaySiguiente)
+    {
+        <nav aria-label="@UiText.T("Order pages", "Páginas de pedidos")" class="catalog-pagination">
+            @if (Model.Pagina > 1) { <a asp-action="Index" asp-route-pagina="@(Model.Pagina - 1)" class="btn btn-outline-secondary btn-sm">@UiText.T("Previous", "Anterior")</a> }
+            <span aria-current="page">@UiText.T("Page", "Página") <strong>@Model.Pagina</strong></span>
+            @if (Model.HaySiguiente) { <a asp-action="Index" asp-route-pagina="@(Model.Pagina + 1)" class="btn btn-outline-secondary btn-sm">@UiText.T("Next", "Siguiente")</a> }
+        </nav>
+    }
+</section>

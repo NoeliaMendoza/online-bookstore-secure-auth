@@ -8,10 +8,10 @@ public interface IProveedorMensajes
 public abstract class FalloProveedorException(string mensaje, Exception? causa = null) : Exception(mensaje, causa);
 
 public sealed class ProveedorNoDisponibleException(Exception? causa = null)
-    : FalloProveedorException("El proveedor de notificaciones no está disponible.", causa);
+    : FalloProveedorException("The notification provider is unavailable.", causa);
 
 public sealed class ProveedorRespuestaInvalidaException(Exception? causa = null)
-    : FalloProveedorException("El proveedor devolvió una respuesta inválida.", causa);
+    : FalloProveedorException("The provider returned an invalid response.", causa);
 
 public sealed class ProveedorTiempoAgotadoException(Exception causa)
-    : FalloProveedorException("El proveedor no respondió dentro del tiempo límite.", causa);
+    : FalloProveedorException("The provider did not respond within the timeout.", causa);

@@ -1,34 +1,25 @@
-﻿@{
-    ViewData["Title"] = "Circuit Breaker";
+@{
+    ViewData["Title"] = UiText.T("Circuit Breaker", "Interruptor de circuito");
+    var state = ViewBag.Estado as string ?? "Unknown";
+    var tone = state == "CLOSED" ? "success" : state == "OPEN" ? "danger" : "pending";
 }
-<div class="page-heading">
-    <h1>Circuit Breaker</h1>
+<a asp-controller="Compras" asp-action="Index" class="back-link">@UiText.T("← Back to purchases", "← Volver a compras")</a>
+<div class="page-heading workspace-heading"><div><h1>@UiText.T("Circuit Breaker", "Interruptor de circuito")</h1><p>@UiText.T("Test notification resilience against provider failures.", "Prueba la resistencia de las notificaciones ante fallos del proveedor.")</p></div></div>
+<div class="metric-grid circuit-metrics">
+    <article class="metric-card"><span>@UiText.T("Circuit state", "Estado del circuito")</span><strong><span id="estado-circuito" class="order-state order-state--@tone">● @(state switch { "CLOSED" => UiText.T("CLOSED", "CERRADO"), "OPEN" => UiText.T("OPEN", "ABIERTO"), "HALF-OPEN" => UiText.T("HALF-OPEN", "SEMIABIERTO"), _ => state })</span></strong></article>
+    <article class="metric-card"><span>@UiText.T("Notification provider", "Proveedor de notificaciones")</span><strong>@(ViewBag.ProveedorHttp is true ? UiText.T("HTTP simulator", "Simulador HTTP") : ViewBag.Fallando is true ? UiText.T("Failing", "Fallando") : UiText.T("Available", "Disponible"))</strong></article>
+    <article class="metric-card"><span>@UiText.T("Recovery interval", "Intervalo de recuperación")</span><strong>10 s</strong></article>
 </div>
-<section class="form-panel">
-    <p>Circuito <strong id="estado-circuito">@ViewBag.Estado</strong></p>
-    @if (ViewBag.ProveedorHttp is true)
-    {
-        <p>Proveedor HTTP. Cambia el modo en el proceso simulador.</p>
-    }
-    else
-    {
-        <p>Proveedor <strong>@(ViewBag.Fallando is true ? "Fallando" : "Disponible")</strong></p>
-    }
-    <p>El circuito se abre tras tres fallos seguidos. Después de diez segundos, admite una llamada de prueba en HALF-OPEN.</p>
-    @if (TempData["ResultadoCircuito"] is string resultado)
-    {
-        <p role="status" class="alert alert-info">@resultado</p>
-    }
-    <div class="d-flex flex-wrap gap-2">
+<section class="form-panel editor-form circuit-panel" aria-label="@UiText.T("Circuit test controls", "Controles de prueba del circuito")">
+    <h2>@UiText.T("Test controls", "Controles de prueba")</h2>
+    <p class="muted-copy">@UiText.T("The circuit opens after three consecutive failures. After ten seconds, a single request is allowed in HALF-OPEN to verify recovery.", "El circuito se abre después de tres fallos consecutivos. Tras diez segundos, se permite una solicitud en HALF-OPEN para comprobar la recuperación.")</p>
+    @if (ViewBag.ProveedorHttp is true) { <p class="summary-note">@UiText.T("Change the provider mode in its HTTP simulator process.", "Cambia el modo del proveedor en su simulador HTTP.")</p> }
+    @if (TempData["ResultadoCircuito"] is string resultado) { <div role="status" class="alert alert-info app-alert">@resultado</div> }
+    <div class="form-actions circuit-actions">
         @if (ViewBag.ProveedorHttp is not true)
         {
-            <form asp-action="Configurar" method="post">
-                <input name="fallando" type="hidden" value="@(ViewBag.Fallando is true ? "false" : "true")" />
-                <button class="btn btn-outline-secondary" type="submit">@(ViewBag.Fallando is true ? "Recuperar proveedor" : "Hacer fallar proveedor")</button>
-            </form>
+            <form asp-action="Configurar" method="post"><input name="fallando" type="hidden" value="@(ViewBag.Fallando is true ? "false" : "true")" /><button class="btn btn-outline-secondary" type="submit">@(ViewBag.Fallando is true ? UiText.T("Recover provider", "Recuperar proveedor") : UiText.T("Simulate provider failure", "Simular fallo del proveedor"))</button></form>
         }
-        <form asp-action="Probar" method="post">
-            <button class="btn btn-primary" type="submit">Enviar prueba</button>
-        </form>
+        <form asp-action="Probar" method="post"><button class="btn btn-primary" type="submit">@UiText.T("Send test request →", "Enviar solicitud de prueba →")</button></form>
     </div>
 </section>

@@ -1,26 +1,16 @@
 @model IReadOnlyList<PedidoResumen>
-
-<div class="catalog-panel table-responsive">
-    <table class="table align-middle">
-        <thead>
-            <tr>
-                <th scope="col">ID</th><th scope="col">Cliente</th><th scope="col">Fecha (UTC)</th>
-                <th scope="col">Estado</th><th scope="col" class="text-end">Unidades</th>
-                <th scope="col" class="text-end">Total</th><th scope="col">Detalle</th>
-            </tr>
-        </thead>
+<div class="table-responsive">
+    <table class="table data-table align-middle">
+        <thead><tr><th scope="col">@UiText.T("Order", "Pedido")</th><th scope="col">@UiText.T("Customer", "Cliente")</th><th scope="col">@UiText.T("Date (UTC)", "Fecha (UTC)")</th><th scope="col">@UiText.T("Status", "Estado")</th><th scope="col" class="text-end">@UiText.T("Units", "Unidades")</th><th scope="col" class="text-end">Total</th><th scope="col" class="text-end">@UiText.T("Actions", "Acciones")</th></tr></thead>
         <tbody>
             @foreach (var pedido in Model)
             {
                 <tr>
-                    <th scope="row">#@pedido.Id</th>
-                    <td>@pedido.Cliente</td>
-                    <td class="text-nowrap">@pedido.FechaUtc.ToString("dd/MM/yyyy HH:mm")</td>
-                    <td><span class="order-state">@pedido.Estado</span></td>
-                    <td class="text-end">@pedido.Unidades</td>
-                    <td class="text-end">@pedido.Total.ToString("N2")</td>
-                    <td><a asp-controller="Pedidos" asp-action="Detalle" asp-route-id="@pedido.Id" class="btn btn-sm btn-outline-secondary"
-                           aria-label="Ver pedido @pedido.Id">Ver</a></td>
+                    <th scope="row" class="record-id" data-label="@UiText.T("Order", "Pedido")">#@pedido.Id</th><td class="customer-name" data-label="@UiText.T("Customer", "Cliente")">@pedido.Cliente</td>
+                    <td class="muted-cell text-nowrap" data-label="@UiText.T("Date (UTC)", "Fecha (UTC)")">@pedido.FechaUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td data-label="@UiText.T("Status", "Estado")"><partial name="_OrderStatus" model="pedido.Estado" /></td><td class="text-end" data-label="@UiText.T("Units", "Unidades")">@pedido.Unidades</td>
+                    <td class="text-end money-value" data-label="Total">@pedido.Total.ToString("N2")</td>
+                    <td class="text-end text-nowrap" data-label="@UiText.T("Actions", "Acciones")"><a asp-controller="Pedidos" asp-action="Detalle" asp-route-id="@pedido.Id" class="btn btn-sm btn-outline-secondary" aria-label="@UiText.T("View order", "Ver pedido") @pedido.Id">@UiText.T("View order →", "Ver pedido →")</a></td>
                 </tr>
             }
         </tbody>

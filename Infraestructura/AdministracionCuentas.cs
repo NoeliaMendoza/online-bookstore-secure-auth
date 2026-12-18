@@ -15,7 +15,7 @@ public static class AdministracionCuentas
         var usuario = await usuarios.FindByNameAsync(correo.Trim());
         if (usuario is null)
         {
-            Console.Error.WriteLine("No se encontró la cuenta. Regístrala antes de asignarle el rol.");
+            Console.Error.WriteLine("Account not found. Register it before assigning the role.");
             return 1;
         }
 
@@ -24,7 +24,7 @@ public static class AdministracionCuentas
             var creado = await roles.CreateAsync(new IdentityRole(Rol));
             if (!creado.Succeeded && !await roles.RoleExistsAsync(Rol))
             {
-                return RegistrarError("No se pudo crear el rol", creado);
+                return RegistrarError("The role could not be created", creado);
             }
         }
 
@@ -33,11 +33,11 @@ public static class AdministracionCuentas
             var asignado = await usuarios.AddToRoleAsync(usuario, Rol);
             if (!asignado.Succeeded && !await usuarios.IsInRoleAsync(usuario, Rol))
             {
-                return RegistrarError("No se pudo asignar el rol", asignado);
+                return RegistrarError("The role could not be assigned", asignado);
             }
         }
 
-        Console.WriteLine("La cuenta tiene el rol Administrador. Cierra la sesión y vuelve a entrar para actualizar los permisos.");
+        Console.WriteLine("The account has the Administrator role. Sign out and sign in again to refresh permissions.");
         return 0;
     }
 

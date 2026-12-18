@@ -1,4 +1,4 @@
-﻿namespace OnlineBookstore.Services;
+namespace OnlineBookstore.Services;
 
 public sealed class NotificacionCompra(
     INotificadorCompra notificador, ILogger<NotificacionCompra> logger) : IObservadorCompra
@@ -6,6 +6,6 @@ public sealed class NotificacionCompra(
     public async Task NotificarAsync(CompraConfirmada compra)
     {
         await notificador.EnviarConfirmacionAsync(compra);
-        logger.LogInformation("Observer Notificación: confirmación enviada para el pedido {PedidoId}", compra.PedidoId);
+        logger.LogInformation("Notification observer: confirmation sent for order {PedidoId}", compra.PedidoId);
     }
 }

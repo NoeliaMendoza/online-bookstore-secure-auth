@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace OnlineBookstore.Infraestructura;
 
-/// <summary>Autentica dos identidades de prueba con tokens configurados localmente.</summary>
+/// <summary>Authenticates two test identities using locally configured tokens.</summary>
 public sealed class AutenticacionLaboratorio(
     IOptionsMonitor<AuthenticationSchemeOptions> opciones,
     ILoggerFactory logger,
@@ -32,24 +32,24 @@ public sealed class AutenticacionLaboratorio(
             !string.Equals(encabezado.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase) ||
             encabezado.Parameter is not { } token || !EsTokenValido(token))
         {
-            return Task.FromResult(AuthenticateResult.Fail("Credencial inválida."));
+            return Task.FromResult(AuthenticateResult.Fail("Invalid credential."));
         }
 
         var administrador = configuracion["AccesoLaboratorio:TokenAdministrador"];
         var lector = configuracion["AccesoLaboratorio:TokenLector"];
         if (!EsTokenValido(administrador) || !EsTokenValido(lector) || administrador == lector)
         {
-            return Task.FromResult(AuthenticateResult.Fail("Credenciales de laboratorio sin configurar."));
+            return Task.FromResult(AuthenticateResult.Fail("Laboratory credentials are not configured."));
         }
 
         var rol = Coincide(token, administrador!) ? RolAdministrador :
             Coincide(token, lector!) ? "Lector" : null;
         if (rol is null)
         {
-            return Task.FromResult(AuthenticateResult.Fail("Credencial inválida."));
+            return Task.FromResult(AuthenticateResult.Fail("Invalid credential."));
         }
 
-        // Los roles los asigna la aplicación según la credencial validada.
+        // The application assigns roles based on the validated credential.
         var identidad = new ClaimsIdentity([new Claim(ClaimTypes.Role, rol)], Scheme.Name);
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identidad), Scheme.Name);
         return Task.FromResult(AuthenticateResult.Success(ticket));

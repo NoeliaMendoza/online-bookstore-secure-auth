@@ -1,4 +1,4 @@
-﻿namespace OnlineBookstore.Services;
+namespace OnlineBookstore.Services;
 
 public sealed class CompraService(
     ICompraTransaccional transaccion,
@@ -8,12 +8,12 @@ public sealed class CompraService(
     public async Task<long> ComprarAsync(long clienteId, long libroId, int cantidad, bool simularFallo,
         CancellationToken cancellationToken)
     {
-        // El contrato transaccional devuelve el ID solo después del COMMIT.
-        // Si hay ROLLBACK, la excepción impide publicar CompraConfirmada.
+        // The transactional contract returns the ID only after commit.
+        // If rollback occurs, the exception prevents publication of CompraConfirmada.
         var pedidoId = await transaccion.ComprarAsync(clienteId, libroId, cantidad, simularFallo, cancellationToken);
         var compra = new CompraConfirmada(pedidoId, clienteId, libroId, cantidad);
 
-        // Observer permite añadir suscriptores mediante inyección de dependencias.
+        // The observer pattern allows subscribers to be added through dependency injection.
         foreach (var observador in observadores)
         {
             try
@@ -22,9 +22,9 @@ public sealed class CompraService(
             }
             catch (Exception ex)
             {
-                // El pedido ya está confirmado. Un fallo de envío permite continuar
-                // con los demás observadores.
-                logger.LogError(ex, "El observador {Observador} falló después de confirmar el pedido {PedidoId}",
+                // The order is already committed. Delivery failure allows execution to continue
+                // with the remaining observers.
+                logger.LogError(ex, "Observer {Observador} failed after confirming order {PedidoId}",
                     observador.GetType().Name, pedidoId);
             }
         }

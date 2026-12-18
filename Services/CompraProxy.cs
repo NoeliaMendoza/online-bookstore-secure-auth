@@ -7,9 +7,9 @@ public sealed class CompraProxy(CompraService servicioReal, ILogger<CompraProxy>
     public Task<long> ComprarAsync(long clienteId, long libroId, int cantidad, bool simularFallo,
         CancellationToken cancellationToken)
     {
-        // El Proxy registra el intento antes de delegar, incluso si termina en ROLLBACK.
+        // The proxy records the attempt before delegating, even if it ends in rollback.
         logger.LogInformation(
-            "Proxy interceptó intento de compra a las {FechaUtc:O}. Cliente {ClienteId}, libro {LibroId}, cantidad {Cantidad}",
+            "Proxy intercepted purchase attempt at {FechaUtc:O}. Customer {ClienteId}, book {LibroId}, quantity {Cantidad}",
             DateTimeOffset.UtcNow, clienteId, libroId, cantidad);
 
         return servicioReal.ComprarAsync(clienteId, libroId, cantidad, simularFallo, cancellationToken);

@@ -1,6 +1,6 @@
 namespace OnlineBookstore.Infraestructura;
 
-/// <summary>Simula el proveedor como proceso HTTP independiente, con controles para el laboratorio.</summary>
+/// <summary>Simulates the provider as a separate HTTP process with laboratory controls.</summary>
 public static class SimuladorProveedorHttp
 {
     public static void AgregarRutas(WebApplication app)
@@ -25,7 +25,7 @@ public static class SimuladorProveedorHttp
         {
             var actual = Volatile.Read(ref modo);
             var numero = Interlocked.Increment(ref recibidas);
-            app.Logger.LogInformation("Proveedor HTTP recibió llamada {Numero} en modo {Modo}", numero, actual);
+            app.Logger.LogInformation("HTTP provider received request {Numero} in mode {Modo}", numero, actual);
 
             if (actual == "caido")
             {
@@ -42,7 +42,7 @@ public static class SimuladorProveedorHttp
                 await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
             }
 
-            app.Logger.LogInformation("Proveedor HTTP aceptó el mensaje para {Destinatario}: {Asunto}",
+            app.Logger.LogInformation("HTTP provider accepted message for {Destinatario}: {Asunto}",
                 mensaje.Recipient, mensaje.Subject);
             return Results.Ok(new ConfirmacionProveedor(true));
         });

@@ -1,64 +1,59 @@
 @model CompraFormulario
 @{
-    ViewData["Title"] = "Comprar libro";
+    ViewData["Title"] = UiText.T("Purchase", "Comprar");
 }
-
-<div class="page-heading">
-    <h1>Comprar libro</h1>
-    <a asp-controller="Pedidos" asp-action="Index" class="btn btn-outline-secondary">Ver pedidos</a>
-</div>
+<div class="page-heading workspace-heading"><div><h1>@UiText.T("New purchase", "Nueva compra")</h1><p>@UiText.T("Select a customer, choose a book and confirm the order.", "Selecciona los datos de la compra y confirma el pedido.")</p></div><a asp-controller="Pedidos" asp-action="Index" class="btn btn-outline-secondary">@UiText.T("View orders →", "Ver pedidos →")</a></div>
 @if (TempData["MensajeCompra"] is string mensaje)
 {
-    <div class="alert alert-success" role="status">
-        @mensaje
-        <a asp-controller="Pedidos" asp-action="Detalle" asp-route-id="@TempData["PedidoConfirmadoId"]"
-           class="alert-link ms-2">Ver pedido</a>
-    </div>
+    <div class="alert alert-success app-alert" role="status">@mensaje <a asp-controller="Pedidos" asp-action="Detalle" asp-route-id="@TempData["PedidoConfirmadoId"]" class="alert-link ms-2">@UiText.T("View order →", "Ver pedido →")</a></div>
 }
-
 <div class="purchase-layout">
-<form asp-action="Index" method="post" class="form-panel">
-    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-    <div class="mb-3">
-        <label asp-for="ClienteId" class="form-label">Cliente</label>
-        <select asp-for="ClienteId" asp-items="ViewBag.Clientes" class="form-select">
-            <option value="">Selecciona un cliente</option>
-        </select>
-        <span asp-validation-for="ClienteId" class="text-danger"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="LibroId" class="form-label">Libro</label>
-        <select asp-for="LibroId" asp-items="ViewBag.Libros" class="form-select">
-            <option value="">Selecciona un libro</option>
-        </select>
-        <span asp-validation-for="LibroId" class="text-danger"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="Cantidad" class="form-label"></label>
-        <input asp-for="Cantidad" min="1" class="form-control" />
-        <span asp-validation-for="Cantidad" class="text-danger"></span>
-    </div>
-    @if (ViewBag.PermitirFallo is true)
-    {
-        <div class="form-check purchase-test">
-            <input asp-for="SimularFallo" class="form-check-input" />
-            <label asp-for="SimularFallo" class="form-check-label">Simular fallo antes del COMMIT</label>
-            <div><a asp-controller="DemoCircuito" asp-action="Index">Probar Circuit Breaker</a></div>
+    <form asp-action="Index" method="post" class="form-panel purchase-form">
+        <div class="panel-heading"><h2>@UiText.T("Order information", "Información del pedido")</h2></div>
+        <div asp-validation-summary="ModelOnly" class="cuenta-error" role="alert"></div>
+        @if (ViewBag.IsAdministrator is true)
+        {
+        <div class="auth-field">
+            <label asp-for="ClienteId" class="form-label">@UiText.T("Customer", "Cliente")</label>
+            <input type="search" id="customer-filter" class="form-control selection-filter" placeholder="@UiText.T("Filter customers by name", "Filtrar clientes por nombre")" aria-label="@UiText.T("Filter customers", "Filtrar clientes")" aria-controls="ClienteId" />
+            <select asp-for="ClienteId" asp-items="ViewBag.Clientes" class="form-select"><option value="">@UiText.T("Select a customer", "Seleccionar un cliente")</option></select>
+            <span asp-validation-for="ClienteId" class="text-danger"></span>
         </div>
-    }
-    <button type="submit" class="btn btn-primary w-100">Confirmar compra</button>
-</form>
-<aside class="purchase-summary" id="resumen-compra" aria-labelledby="titulo-resumen">
-    <h2 id="titulo-resumen">Resumen de compra</h2>
-    <dl aria-live="polite">
-        <div><dt>Precio unitario</dt><dd data-precio>—</dd></div>
-        <div><dt>Stock al cargar la página</dt><dd data-stock>—</dd></div>
-        <div class="purchase-total"><dt>Total estimado</dt><dd data-total>—</dd></div>
-    </dl>
-    <p class="purchase-stock-warning" data-aviso-stock hidden>La cantidad supera el stock mostrado.</p>
-</aside>
+        }
+        else
+        {
+            <div class="customer-account-summary"><span>@UiText.T("Purchasing as", "Comprando como")</span><strong>@ViewBag.AccountName</strong></div>
+        }
+        <div class="auth-field">
+            <label asp-for="LibroId" class="form-label">@UiText.T("Book", "Libro")</label>
+            <input type="search" id="book-filter" class="form-control selection-filter" placeholder="@UiText.T("Filter books by title or ID", "Filtrar libros por título o ID")" aria-label="@UiText.T("Filter books", "Filtrar libros")" aria-controls="LibroId" />
+            <select asp-for="LibroId" asp-items="ViewBag.Libros" class="form-select"><option value="">@UiText.T("Select a book", "Seleccionar un libro")</option></select>
+            <span asp-validation-for="LibroId" class="text-danger"></span>
+        </div>
+        <div class="auth-field">
+            <label asp-for="Cantidad" class="form-label">@UiText.T("Quantity", "Cantidad")</label>
+            <input asp-for="Cantidad" min="1" class="form-control quantity-field" />
+            <span asp-validation-for="Cantidad" class="text-danger"></span>
+        </div>
+        @if (ViewBag.PermitirFallo is true)
+        {
+            <details class="purchase-test" open="@Model.SimularFallo"><summary>@UiText.T("Development tools", "Herramientas de desarrollo")</summary><div class="form-check mt-3"><input asp-for="SimularFallo" class="form-check-input" /><label asp-for="SimularFallo" class="form-check-label">@UiText.T("Simulate failure before COMMIT", "Simular fallo antes del COMMIT")</label></div><a asp-controller="DemoCircuito" asp-action="Index" class="back-link mt-2">@UiText.T("Open Circuit Breaker lab →", "Abrir laboratorio Circuit Breaker →")</a></details>
+        }
+        <button type="submit" class="btn btn-primary w-100 main-action">@UiText.T("Confirm purchase →", "Confirmar compra →")</button>
+    </form>
+    <aside class="purchase-summary" id="resumen-compra" aria-labelledby="titulo-resumen">
+        <div class="panel-heading"><h2 id="titulo-resumen">@UiText.T("Purchase summary", "Resumen de compra")</h2></div>
+        <div class="summary-book"><span class="summary-book-icon" aria-hidden="true">▤</span><div><span class="small-label">@UiText.T("Selected book", "Libro seleccionado")</span><strong data-book-title>@UiText.T("Choose a book", "Selecciona un libro")</strong></div></div>
+        <dl aria-live="polite">
+            <div><dt>@UiText.T("Unit price", "Precio unitario")</dt><dd data-precio>—</dd></div>
+            <div><dt>@UiText.T("Available stock", "Existencias disponibles")</dt><dd data-stock>—</dd></div>
+            <div><dt>@UiText.T("Quantity", "Cantidad")</dt><dd data-quantity>—</dd></div>
+            <div class="purchase-total"><dt>@UiText.T("Estimated total", "Total estimado")</dt><dd data-total>—</dd></div>
+        </dl>
+        <p class="purchase-stock-warning" data-aviso-stock hidden>@UiText.T("Quantity exceeds the displayed available stock.", "La cantidad supera las existencias disponibles.")</p>
+        <p class="summary-note">@UiText.T("Inventory and final total are verified when the purchase is confirmed.", "El inventario y total final se verifican al confirmar la compra.")</p>
+    </aside>
 </div>
-
 @section Scripts {
     <script type="application/json" id="datos-libros">@Html.Raw(System.Text.Json.JsonSerializer.Serialize((object)ViewBag.DatosLibros))</script>
     <script src="~/js/compra.js" asp-append-version="true" defer></script>

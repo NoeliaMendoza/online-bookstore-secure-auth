@@ -31,7 +31,7 @@ public sealed class ProveedorMensajesHttp(HttpClient cliente) : IProveedorMensaj
         }
         catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            // El tiempo límite de HttpClient venció. Una cancelación del cliente conserva su causa.
+            // The HttpClient timeout expired. Client cancellation retains its original cause.
             throw new ProveedorTiempoAgotadoException(ex);
         }
         catch (HttpRequestException ex) when (ex.HttpRequestError is

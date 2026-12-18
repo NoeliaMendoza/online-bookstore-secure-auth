@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using OnlineBookstore.Infraestructura;
+using Microsoft.AspNetCore.Mvc;
 using OnlineBookstore.Data;
 using OnlineBookstore.Models;
 
@@ -9,6 +11,7 @@ namespace OnlineBookstore.Controllers;
 public sealed class LibrosApiController(ICatalogoLibros catalogo, IEdicionLibros edicion) : ControllerBase
 {
     [HttpPost]
+    [Authorize(Policy = TokenAuthentication.ManageCatalogPolicy)]
     public async Task<IActionResult> Crear(LibroNuevoFormulario solicitud, CancellationToken cancellationToken)
     {
         var id = await edicion.CrearAsync(solicitud, cancellationToken);

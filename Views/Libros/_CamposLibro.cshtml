@@ -1,17 +1,16 @@
 @model LibroFormulario
-
-<div class="mb-3">
-    <label asp-for="Titulo" class="form-label"></label>
-    <input asp-for="Titulo" class="form-control" />
+<div class="auth-field">
+    <label asp-for="Titulo" class="form-label">@UiText.T("Title", "Título")</label>
+    <input asp-for="Titulo" class="form-control" placeholder="@UiText.T("Book title", "Título del libro")" />
     <span asp-validation-for="Titulo" class="text-danger"></span>
 </div>
-<div class="mb-3">
-    <label asp-for="Autor" class="form-label"></label>
-    <input asp-for="Autor" class="form-control" />
+<div class="auth-field">
+    <label asp-for="Autor" class="form-label">@UiText.T("Author", "Autor")</label>
+    <input asp-for="Autor" class="form-control" placeholder="@UiText.T("Author name", "Nombre del autor")" />
     <span asp-validation-for="Autor" class="text-danger"></span>
 </div>
-<div class="mb-3">
-    <label asp-for="Precio" class="form-label"></label>
-    <input asp-for="Precio" type="number" step="0.01" min="0" max="99999999.99" class="form-control" />
+<div class="auth-field">
+    <label asp-for="Precio" class="form-label">@UiText.T("Price", "Precio")</label>
+    <input asp-for="Precio" type="number" step="0.01" min="0" max="99999999.99" class="form-control" placeholder="0.00" />
     <span asp-validation-for="Precio" class="text-danger"></span>
 </div>

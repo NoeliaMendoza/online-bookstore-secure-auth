@@ -1,0 +1,5 @@
+@model string
+@{
+    var (label, tone) = OrderStatus.Describe(Model);
+}
+<span class="order-state order-state--@tone"><span aria-hidden="true">●</span> @(label switch { "Pending" => UiText.T("Pending", "Pendiente"), "Paid" => UiText.T("Paid", "Pagado"), "Shipped" => UiText.T("Shipped", "Enviado"), "Cancelled" => UiText.T("Cancelled", "Cancelado"), _ => label })</span>

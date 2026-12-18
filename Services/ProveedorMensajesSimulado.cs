@@ -1,4 +1,4 @@
-﻿namespace OnlineBookstore.Services;
+namespace OnlineBookstore.Services;
 
 public sealed class ProveedorMensajesSimulado(ILogger<ProveedorMensajesSimulado> logger) : IProveedorMensajes
 {
@@ -15,12 +15,12 @@ public sealed class ProveedorMensajesSimulado(ILogger<ProveedorMensajesSimulado>
         cancellationToken.ThrowIfCancellationRequested();
         if (fallando)
         {
-            logger.LogWarning("Proveedor simulado: fallo al enviar a {Destinatario}", recipient);
+            logger.LogWarning("Simulated provider: delivery failed for {Destinatario}", recipient);
             throw new ProveedorNoDisponibleException();
         }
 
         logger.LogInformation(
-            "Proveedor simulado recibió destinatario {Destinatario}, asunto {Asunto} y mensaje {Mensaje}",
+            "Simulated provider received recipient {Destinatario}, subject {Asunto}, and message {Mensaje}",
             recipient, subject, body);
         return Task.CompletedTask;
     }
