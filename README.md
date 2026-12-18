@@ -1,327 +1,278 @@
-# Online Bookstore
+# OnlineBookstore
 
-**Autora:** Noelia Kassandra Mendoza Jiler
+**Author:** Noelia Kassandra Mendoza Jiler
 
-**Taller:** Aplicación de consistencia transaccional — SOLID, patrones de diseño y ACID
+**Course:** Distributed Applications
 
-La aplicación administra libros y registra compras en PostgreSQL. Usa ASP.NET Core MVC con .NET 10, Razor, Bootstrap y Npgsql. Docker Compose ejecuta PostgreSQL 16. La aplicación web se ejecuta con el SDK de .NET.
+**Repository:** https://github.com/NoeliaMendoza/online-bookstore-secure-auth
 
-## Requisitos
+OnlineBookstore is an ASP.NET Core MVC application using .NET 10, Razor, Bootstrap, Npgsql, PostgreSQL 16 and Docker Compose. Its existing catalog, purchases, transactional persistence, order history, notifications, resilience mechanisms and HTTP error handling support the token authentication activity.
 
-- SDK de .NET 10 y Docker con el complemento Docker Compose.
-- PowerShell para los comandos y la prueba concurrente.
-- DataGrip o `psql` para consultar la base durante la demostración.
+## Local setup
 
-## Base de datos
-
-El [repositorio de referencia](https://github.com/alomariaDev/online-bookstoreBD) proporciona el esquema normalizado. Las tablas utilizadas son `clientes`, `libros`, `pedidos` y `detalle_pedido`. En `database/` se conservan el esquema de origen `schema_libreria.sql`, los tres CSV y `migracion_datos.sql`, que importa los datos. El ajuste `03-baja-logica.sql` añade el campo `libros.activo` para conservar el historial de compras. Los tres scripts se ejecutan en ese orden al inicializar un volumen vacío.
-
-## Instalación y ejecución
-
-Ejecuta los comandos desde la carpeta que contiene `OnlineBookstore.csproj`.
+Use PowerShell 7, the .NET 10 SDK, Docker Compose and PostgreSQL. Run commands from the directory containing `OnlineBookstore.csproj`.
 
 ```powershell
-dotnet --version
-docker compose version
-Copy-Item database/.env.example database/.env
+if (-not (Test-Path database/.env)) { Copy-Item database/.env.example database/.env }
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Abre `database/.env` y asigna una contraseña local a `POSTGRES_PASSWORD`. Si ya existe un volumen inicializado, usa la contraseña con la que se creó.
-
-| Configuración | Valor o uso |
-| --- | --- |
-| `POSTGRES_DB` | `online_bookstorebd` por defecto. |
-| `POSTGRES_USER` | `bookstore_user` por defecto. |
-| `POSTGRES_PASSWORD` | Contraseña local requerida por Docker Compose. |
-| `POSTGRES_PORT` | Puerto publicado en Windows. Por defecto, `5432`. |
-| `ConnectionStrings:Bookstore` | Cadena de conexión de MVC. Se puede asignar por secretos de usuario o por la variable `ConnectionStrings__Bookstore`. |
-| `Notificaciones__Canal` | `Adapter` por defecto. Usa `Consola` para demostrar la sustitución del notificador. |
+Set `POSTGRES_PASSWORD` in `database/.env`. For an existing database volume, retain its original password. The project uses the normalized [reference database](https://github.com/alomariaDev/online-bookstoreBD). Its schema, CSV files, import script and logical-deletion migration are in `database/`. Docker initializes them in order when the volume is empty.
 
 ```powershell
 docker compose -p database --env-file database/.env -f database/docker-compose.yml up -d --wait postgres
 dotnet restore
-dotnet user-secrets init
-dotnet user-secrets set "ConnectionStrings:Bookstore" "Host=localhost;Port=5432;Database=online_bookstorebd;Username=bookstore_user;Password=TU_CLAVE"
-dotnet run --launch-profile http
+dotnet tool restore
+dotnet dev-certs https --trust
 ```
 
-Sustituye `TU_CLAVE` por la contraseña de PostgreSQL y ajusta la cadena si cambiaste otros valores. Abre [Online Bookstore](http://localhost:5064/). El perfil `http` activa el modo de desarrollo y los controles de demostración. La aplicación usa los clientes **#1** y **#2** del conjunto inicial para las pruebas y se abre directamente en el catálogo. El puerto `5064` debe estar disponible para iniciar otra instancia de la aplicación.
-
-## Restaurar el respaldo entregado
-
-El archivo `database/BD_MendozaJilerNoeliaKassandra.backup` tiene formato personalizado de `pg_dump`. Para conservar la base inicial, restáuralo en una base vacía con otro nombre.
-
-### Dentro de Docker
-
-Con PostgreSQL iniciado y los valores predeterminados de usuario y contenedor:
+Configure the existing PostgreSQL connection in the ignored project `.env` as `ConnectionStrings__Bookstore`, or retain the connection in .NET User Secrets. The connection format is `Host=localhost;Port=5432;Database=online_bookstorebd;Username=bookstore_user;Password=YOUR_LOCAL_PASSWORD`. Adjust the host, port, database, user and password to match your container. Comment out unused settings in `.env` so they do not override a User Secrets value.
 
 ```powershell
-docker cp database/BD_MendozaJilerNoeliaKassandra.backup online-bookstore-postgres:/tmp/online_bookstore.backup
-docker exec online-bookstore-postgres createdb -U bookstore_user online_bookstore_restaurada
-docker exec online-bookstore-postgres pg_restore -U bookstore_user -d online_bookstore_restaurada --no-owner --no-privileges --exit-on-error /tmp/online_bookstore.backup
-docker exec online-bookstore-postgres psql -U bookstore_user -d online_bookstore_restaurada -c "SELECT COUNT(*) FROM public.libros;"
+dotnet ef database update --context IdentidadDbContext -- --environment Development
+dotnet run --launch-profile https
 ```
 
-### Fuera de Docker
+Open https://localhost:7276. The Identity migration adds account, role, login and claim tables to the existing database. The `http` profile remains available for previous workshop tests on port 5064. Use the HTTPS profile for the authentication activity.
 
-Con PostgreSQL 16 o posterior y las herramientas cliente disponibles:
+The project loads `.env` through DotNetEnv before constructing the ASP.NET Core configuration. It preserves pre-existing process variables. Command-line settings have higher priority; environment variables override development User Secrets and JSON settings. The `__` separator represents a nested configuration key.
+
+### Local JWT configuration
+
+In the same PowerShell session as the application, configure a random 256-bit key without printing it:
 
 ```powershell
-createdb -h localhost -p 5432 -U bookstore_user online_bookstore_restaurada
-pg_restore -h localhost -p 5432 -U bookstore_user -d online_bookstore_restaurada --no-owner --no-privileges --exit-on-error database/BD_MendozaJilerNoeliaKassandra.backup
+$env:Jwt__SigningKey = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$env:Jwt__Issuer = 'online-bookstore-local'
+$env:Jwt__Audience = 'online-bookstore-api'
+$env:Jwt__ExpirationMinutes = '15'
 ```
 
-Si ese nombre ya existe, elige otro nombre libre para ambos comandos. Para usar la restauración desde MVC, cambia `Database=online_bookstorebd` por `Database=online_bookstore_restaurada` en el secreto de usuario y reinicia la aplicación.
+Run the application from this session. Alternatively, generate the key once and store it privately in `.env` or User Secrets. A new key invalidates access tokens signed with the previous key. The expiry setting accepts 1–60 minutes. Local token generation is disabled when the key is missing. The application supports a local HS256 access token for the closed educational environment; Auth0 is the external authorization server.
 
-## Pruebas del taller
+### Google OpenID Connect
 
-### CRUD y transacción
+1. Open the [Google Cloud console](https://console.cloud.google.com/), configure Google Auth Platform branding, audience and test users, if required.
+2. Create a **Web application** OAuth client and set its authorized redirect URI to `https://localhost:7276/signin-google`.
+3. Set `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret` in the ignored `.env` (or process environment). Restart OnlineBookstore.
+4. Open https://localhost:7276/Identity/Account/Login and select **Continue with Google**. Complete the provider login and consent. When signing in for the first time, confirm account creation using the verified email.
+5. Open **Profile** to see the available name, verified email and picture. Sign out and request `/Identity/Account/Profile` again to verify that a new bookstore session is required.
 
-1. En **Libros**, registra un libro con stock inicial 5. Búscalo por su ID y edita su título, autor o precio.
-2. En **Comprar**, elige el cliente #1 y compra dos unidades. La aplicación informa el `COMMIT` y muestra **Ver pedido**. El catálogo debe reflejar stock 3.
-3. Intenta comprar otras dos unidades y activa **Simular fallo antes del COMMIT**. El error se provoca después de insertar el pedido y el detalle y descontar el stock. El `ROLLBACK` deja el stock en 3. Busca el ID fallido en **Pedidos** para comprobar que no aparece.
-4. Para comprobar las reglas de consistencia, intenta comprar con cantidad cero o por encima del stock. La compra debe rechazarse. El esquema protege también las claves foráneas, el stock no negativo y la cantidad positiva.
-5. Para demostrar la baja lógica, desactiva el libro después de las compras. Debe salir del catálogo. Se puede seguir viendo el pedido confirmado en **Pedidos**.
+Google uses the authorization-code flow with PKCE, state and nonce, and the `openid`, `profile` and `email` scopes. The OIDC handler validates the ID token and requests UserInfo with the provider access token. The verified Google subject identifies the external login. The app keeps profile claims and establishes an ASP.NET Core Identity session.
 
-### Concurrencia
+### GitHub OAuth 2.0
 
-Registra un libro activo con stock 1 y copia su ID. Sustituye el valor que solicita el primer comando por ese número.
+1. Open [GitHub Developer Settings](https://github.com/settings/developers), select **OAuth Apps**, and register a new OAuth application.
+2. Set the homepage URL to `https://localhost:7276/` and the authorization callback URL to `https://localhost:7276/signin-github`.
+3. Generate a client secret. Set `Authentication__GitHub__ClientId` and `Authentication__GitHub__ClientSecret` privately, then restart OnlineBookstore.
+4. Select **Continue with GitHub** on the sign-in page and authorize access. Confirm first-time account creation using the verified email. Open **Profile** and inspect the GitHub name, email and avatar. The server log records completion of the callback and authenticated profile retrieval without exposing the access token.
+5. Sign out, revisit the protected profile, then sign in with GitHub again to verify the account link.
 
-```powershell
-$libroId = Read-Host "ID del libro con stock 1"
-.\scripts\Probar-Concurrencia.ps1 -LibroId $libroId -UrlBase "http://localhost:5064"
-```
+GitHub uses the OAuth authorization-code flow with PKCE and `read:user` and `user:email` scopes. Its access token is exchanged server-side and sent to GitHub `/user` and `/user/emails`. The API supplies the account ID, name or login, avatar and verified primary email. Unlike the Google OIDC flow, this GitHub OAuth application obtains the identity from the authenticated API response rather than an ID token.
 
-El script envía dos solicitudes en sesiones independientes con los clientes #1 y #2. Debe resultar un `COMMIT` y un rechazo por stock. Comprueba el stock final 0 y un solo pedido con una unidad. Usa un libro nuevo con stock 1 para cada repetición.
+Google and GitHub provider tokens are discarded after profile retrieval. The application persists provider keys and selected profile claims in Identity. If a verified provider email belongs to an existing account, sign in to that account and link the provider via **Profile → Manage linked accounts**, then sign out and sign in with that provider again. This prevents implicit account linking based solely on an email address.
 
-### Durabilidad
+### Auth0 external identity service
 
-Selecciona el ID de un pedido confirmado y abre su detalle. Detén la aplicación con **Ctrl+C**, reinicia PostgreSQL con los comandos siguientes y vuelve a iniciar MVC. Consulta el mismo ID en **Pedidos**.
+Use the [Auth0 Dashboard](https://manage.auth0.com/). Configure a tenant and at least one test user through its database connection or an enabled identity connection.
 
-```powershell
-docker restart online-bookstore-postgres
-docker exec online-bookstore-postgres pg_isready -U bookstore_user -d online_bookstorebd
-dotnet run --launch-profile http
-```
+1. Under **Applications → Applications**, create a **Regular Web Application**. Set the allowed callback URL to `https://localhost:7276/signin-auth0` and allowed logout URLs to `https://localhost:7276/signout-callback-auth0` and `https://localhost:7276/Identity/Account/TokenLab`. Save the settings. Enable the test user connection for the application.
+2. Under **Applications → APIs**, create an API named `OnlineBookstore API` with a distinct identifier such as `https://online-bookstore-api.example` and RS256 signing. Record the identifier exactly. It is the intended audience, separate from the web application's client ID. Set the access-token lifetime to 900 seconds for the lab.
+3. In the API permissions tab, add `read:profile` and `read:orders`. Enable RBAC and **Add Permissions in the Access Token** in API settings. Under **Application Access**, find OnlineBookstore and edit its **User-Delegated Access**. Grant access, select both permissions, and save. The bookstore requires the granted scope and an entry in the Auth0 permissions claim.
+4. Under **User Management → Roles**, create a reader role with `read:profile` only and an administrator role with both permissions. Assign them to distinct test users, or change one test user's role and obtain a fresh token after each change.
+5. Set `Auth0__Domain` to the tenant's bare hostname, `Auth0__ClientId` and `Auth0__ClientSecret` to its web application credentials, and `Auth0__Audience` to the API identifier. Store values only in `.env` or the process environment. Restart OnlineBookstore.
+6. Open **Token lab** or the sign-in page, choose the Auth0 sign-in action, authenticate, and return to Token authentication. The page shows the authenticated name/email and available test scenarios. Auth0's access token for the configured API is retained in a separate, encrypted, HttpOnly, Secure cookie ticket for the short Auth0 session. The server sends it as a bearer token to the API.
+7. Choose **Access token** in the **Auth0** scenario group for both resources. The reader should get 200 for profile and 403 for orders. The administrator should get 200 for both. Choose **Modified signature** in the same group and expect 401. Sign out of Auth0, then send a request without an access token and expect 401.
+8. For additional expiration evidence, temporarily set the Auth0 API token lifetime to 60 seconds, sign in again to obtain a fresh token, and verify that the same session's Auth0 access token request changes from 200 to 401 after 60 seconds. Restore the intended lifetime after capturing the evidence.
 
-Ejecuta `dotnet run` una vez que `pg_isready` indique que el servidor acepta conexiones.
+The bookstore uses Auth0's OIDC discovery and public signing keys to validate RS256 tokens. Auth0 handles user authentication, identity lifecycle, issuance and key publication. The bookstore retains responsibility for verifying incoming access tokens and enforcing resource permissions. Auth0's session is independent of local Identity sessions and does not automatically grant the local `Administrador` role.
 
-### Proxy, Observer y Adapter
+### Observed Auth0 authorization results
 
-En la terminal de la aplicación, una compra exitosa registra primero la intercepción de `CompraProxy` y luego el `COMMIT`. Después aparecen auditoría y notificación para el mismo ID. El adaptador convierte el evento en destinatario, asunto y mensaje, y el proveedor simulado registra lo que recibió. Un intento revertido no genera el evento `CompraConfirmada`.
+Live HTTPS requests through Token lab using two separate Auth0 database test accounts on December 18, 2026 confirmed the following results.
 
-### Circuit Breaker
+| Test identity | Protected resource | Observed result |
+| --- | --- | --- |
+| Reader | `GET /api/secure/profile` | HTTP 200 OK |
+| Reader | `GET /api/secure/orders` | HTTP 403 Forbidden |
+| Administrator | `GET /api/secure/profile` | HTTP 200 OK |
+| Administrator | `GET /api/secure/orders` | HTTP 200 OK |
+| No access token | `GET /api/secure/profile` | HTTP 401 Unauthorized |
 
-Con el perfil de desarrollo, abre [Circuit Breaker](http://localhost:5064/DemoCircuito).
+Both accounts signed in successfully and were assigned their respective roles directly in Auth0. The API uses RS256, a 900-second access token lifetime and per-application user-delegated access. Test account credentials and captured evidence are maintained privately for the assignment.
 
-1. Pulsa **Hacer fallar proveedor** y **Enviar prueba** tres veces. El circuito pasa de `CLOSED` a `OPEN`.
-2. Envía otra prueba antes de 10 segundos. Debe aparecer el mensaje de bloqueo sin contactar al proveedor.
-3. Tras 10 segundos, envía una prueba con el proveedor aún fallando para observar `OPEN → HALF-OPEN → OPEN` en la terminal.
-4. Pulsa **Recuperar proveedor**, espera 10 segundos desde la última apertura y envía una prueba. La llamada exitosa produce `OPEN → HALF-OPEN → CLOSED`. Las transiciones aparecen en la terminal y el estado actual se ve en el panel.
+## Architecture and implementation
 
-### SOLID
-
-| Principio | Aplicación |
+| File | Responsibility |
 | --- | --- |
-| S | `CompraPostgres` gestiona la transacción. Auditoría y notificación tienen responsabilidades propias. |
-| O | `CompraService` recibe una colección de observadores. Se pueden registrar otros observadores en `Program.cs`. |
-| L | `NotificacionAdapter` y `NotificadorConsola` implementan `INotificadorCompra`. El observador funciona con ambos. |
-| I | Los contratos de catálogo, edición y notificación exponen las operaciones que necesita cada consumidor. |
-| D | `CompraService` depende de `ICompraTransaccional` e `IObservadorCompra`. La implementación se asigna en `Program.cs`. |
+| `Program.cs` | Loads `.env`, registers Identity, provider schemes and JWT authentication, and orders authentication before authorization. |
+| `Infraestructura/GoogleSignIn.cs` | Google authorization-code/OIDC setup, signed ID token validation and provider subject. |
+| `Infraestructura/GitHubSignIn.cs` | GitHub authorization-code exchange and authenticated profile/email API calls. |
+| `Infraestructura/ExternalSignIn.cs` | Supported providers, verified email, trusted avatar hosts and remote failure handling. |
+| `Areas/Identity/Pages/Account/ExternalLogin.cshtml.cs` | Callback, account creation/linking, database transaction and sign-in. |
+| `Areas/Identity/Pages/Account/Profile.cshtml` | Stored provider profile information. |
+| `Infraestructura/LocalTokens.cs` | Local HS256 access token creation using a random environment-supplied key. |
+| `Infraestructura/TokenAuthentication.cs` | Auth0 OIDC and cookie session, JWT handlers, issuer routing and scope policies. |
+| `Controllers/SecureApiController.cs` | Protected account profile and aggregate order resources. |
+| `Areas/Identity/Pages/Account/TokenLab.cshtml.cs` | Session checks, token acquisition, safe inspection and actual HTTPS requests. |
+| `Areas/Identity/Pages/Account/Logout.cshtml.cs` | Local Identity session sign-out. |
+| `Infraestructura/ManejoErroresHttp.cs` | Safe HTTP error responses and request correlation. |
+| `.env.example`, `.gitignore` | Configuration contract and exclusion of private data. |
 
-Para demostrar Liskov, detén la aplicación, ejecuta `$env:Notificaciones__Canal = 'Consola'` en PowerShell y vuelve a iniciar MVC. Confirma una compra y revisa los mensajes de consola. Para volver al canal predeterminado, detén la aplicación y ejecuta `Remove-Item Env:Notificaciones__Canal` antes de iniciarla de nuevo.
-
-## Laboratorio de gestión de errores
-
-La API de compras reutiliza la misma transacción del taller. La respuesta de error incluye `status`, `code`, `message` y `requestId`. Busca el `requestId` en la consola para consultar el diagnóstico.
-
-### Restricción única y concurrencia por API
-
-Desde la carpeta del proyecto, con la aplicación y PostgreSQL en ejecución:
-
-```powershell
-.\scripts\Probar-PersistenciaApi.ps1 -UrlBase "http://localhost:5064"
+```mermaid
+flowchart LR
+    User[Browser] --> Web[OnlineBookstore MVC / Razor Pages]
+    Web --> Google[Google OIDC]
+    Web --> GitHub[GitHub OAuth and REST API]
+    Web --> Auth0[Auth0 OIDC]
+    Web --> Identity[ASP.NET Core Identity session]
+    Identity --> DB[(PostgreSQL)]
+    Identity --> Local[Local HS256 issuer]
+    Local --> API[JWT protected API]
+    Auth0 -->|RS256 access token| Web
+    Web -->|HTTPS Bearer access token| API
+    API --> Policies[Signature, lifetime, issuer, audience and scope]
+    Policies --> DB
 ```
 
-El script registra un libro de prueba con stock 1 e ISBN nuevo mediante `POST /api/libros`. Repite la inserción con el mismo ISBN y espera `409 PERSISTENCE_CONFLICT`. PostgreSQL registra la violación de unicidad con SQLSTATE `23505` y el manejador devuelve un mensaje seguro. Luego envía dos compras de una unidad para los clientes #1 y #2. Espera una respuesta `201`, una `409 INSUFFICIENT_STOCK` y stock final 0. Puedes elegir otros clientes existentes con `-ClienteA` y `-ClienteB`.
+The backend selects the JWT handler using the untrusted issuer only as a routing hint. Each handler independently validates the signature with its own key and allowed algorithm, lifetime, issuer, audience and required subject/time claims. Access to a resource also requires the corresponding scope. Reading an unverified token preview grants no access. Local JWTs use the `at+jwt` type and have `sub`, `iss`, `aud`, `iat`, `exp`, `jti`, `nbf` and `scope` claims. The signature establishes integrity and issuer authenticity. JWT header and payload are Base64url-encoded and readable, so confidential data is excluded.
 
-Para comprobar el resultado directamente en PostgreSQL, reemplaza `123` por el ID de libro que imprime el script:
-
-```sql
-SELECT l.libro_id, l.stock,
-       (SELECT COUNT(*) FROM public.libros WHERE isbn = l.isbn) AS libros_con_isbn,
-       COUNT(DISTINCT d.pedido_id) AS pedidos,
-       COUNT(d.detalle_id) AS detalles,
-       COALESCE(SUM(d.cantidad), 0) AS unidades
-FROM public.libros l
-LEFT JOIN public.detalle_pedido d USING (libro_id)
-WHERE l.libro_id = 123
-GROUP BY l.libro_id, l.stock, l.isbn;
-```
-
-El resultado esperado es stock 0, un libro con ese ISBN, un pedido y un detalle de una unidad. Ejecuta el script sobre una base de demostración, porque crea un libro y confirma una compra en cada ejecución.
-
-### Autenticación y autorización
-
-La ruta `GET /api/administracion/pedidos` está disponible en modo Development y exige el rol Administrador. Para configurar dos identidades de prueba, ejecuta en la terminal donde vas a iniciar la aplicación:
-
-```powershell
-$env:AccesoLaboratorio__TokenLector = (New-Guid).ToString('N') + (New-Guid).ToString('N')
-$env:AccesoLaboratorio__TokenAdministrador = (New-Guid).ToString('N') + (New-Guid).ToString('N')
-Start-Process powershell -ArgumentList '-NoExit', '-Command', 'dotnet run --launch-profile http'
-```
-
-Las variables contienen tokens distintos de 64 caracteres hexadecimales. La ventana nueva hereda esos valores y muestra los registros de la aplicación. Ejecuta las solicitudes desde la terminal original. El encabezado `Authorization` usa el esquema `Bearer`. Los tokens de prueba se generan en tu equipo y no se guardan en el repositorio.
-
-Con la aplicación activa y los tokens disponibles en la terminal de pruebas, ejecuta:
-
-```powershell
-$url = 'http://localhost:5064/api/administracion/pedidos'
-curl.exe -i $url
-curl.exe -i -H "Authorization: Bearer $env:AccesoLaboratorio__TokenLector" $url
-curl.exe -i -H "Authorization: Bearer $env:AccesoLaboratorio__TokenAdministrador" $url
-```
-
-La primera solicitud devuelve `401 AUTHENTICATION_REQUIRED` y el encabezado `WWW-Authenticate: Bearer`. La segunda devuelve `403 ACCESS_DENIED` porque el rol Lector carece del permiso. La tercera devuelve `200` con los resúmenes de pedidos. Las respuestas 401 y 403 incluyen el `requestId` para buscarlas en los registros.
-
-### Dependencia HTTP y Circuit Breaker
-
-Para este laboratorio, el simulador puede ejecutarse en un proceso HTTP separado. Abre dos terminales en la carpeta del proyecto. En la primera, inicia el simulador:
-
-```powershell
-dotnet run --no-launch-profile -- --simulador-proveedor
-```
-
-En la segunda, con PostgreSQL iniciado, configura la URL e inicia Online Bookstore:
-
-```powershell
-$env:Proveedor__Url = 'http://127.0.0.1:5071'
-dotnet run --launch-profile http
-```
-
-Desde una tercera terminal, ejecuta esta secuencia sin pausas entre las llamadas:
-
-```powershell
-$proveedor = 'http://127.0.0.1:5071'
-$prueba = 'http://localhost:5064/api/notificaciones/prueba'
-
-curl.exe -i -X PUT "$proveedor/modo/invalido"
-curl.exe -i -X POST $prueba
-curl.exe -i -X PUT "$proveedor/modo/lento"
-curl.exe -i -X POST $prueba
-curl.exe -i -X PUT "$proveedor/modo/caido"
-curl.exe -i -X POST $prueba
-curl.exe "$proveedor/estado"
-curl.exe -i -X POST $prueba
-curl.exe "$proveedor/estado"
-```
-
-| Solicitud de prueba | Respuesta esperada |
+| Protected endpoint | Required permission |
 | --- | --- |
-| Modo `invalido` | `502 INVALID_PROVIDER_RESPONSE`. El proveedor envía JSON mal formado. |
-| Modo `lento` | `504 PROVIDER_TIMEOUT`. La aplicación espera hasta 2 segundos y el proveedor tarda 5. |
-| Modo `caido` | `503 PROVIDER_UNAVAILABLE`. El proveedor responde con 503. Una conexión que falla de inmediato también se clasifica como indisponibilidad. |
-| Llamada con el circuito abierto | `503 CIRCUIT_OPEN`. El contador `recibidas` del simulador conserva el mismo valor. |
+| `GET /api/secure/profile` | `read:profile` |
+| `GET /api/secure/orders` | `read:orders` |
 
-Tras los tres fallos, devuelve el simulador al modo normal y espera a que termine la pausa del circuito:
+Local customer accounts receive `read:profile`. The Identity user manager checks the current local `Administrador` role before issuing `read:orders`, `manage:catalog`, and `manage:orders`. Existing catalog, purchase and order workflows remain available subject to explicit backend authorization. The token authentication activity uses the JWT-protected routes.
 
-```powershell
-curl.exe -i -X PUT "$proveedor/modo/normal"
-Start-Sleep -Seconds 10
-curl.exe -i -X POST $prueba
-```
+## Functional evidence and reproducibility
 
-Debe devolver `200`. La consola registra `OPEN → HALF-OPEN → CLOSED`. Los errores devuelven el `requestId` para localizar el diagnóstico. La ruta de prueba llama al mismo Adapter y Circuit Breaker de la compra y se habilita en Development cuando se configura `Proveedor__Url`. Una compra confirmada conserva su pedido aunque falle la notificación posterior.
+### Browser test matrix
 
-Para volver al simulador interno del taller, detén Online Bookstore, elimina la variable con `Remove-Item Env:Proveedor__Url` en esa terminal y vuelve a iniciar la aplicación.
+Open https://localhost:7276/Identity/Account/TokenLab. The page uses antiforgery-protected forms and a server-side HTTP client to make actual HTTPS requests. The API URL defaults to `https://localhost:7276/`; set `AuthenticationLab__ApiBaseUrl` to your fixed HTTPS origin if it differs. It displays HTTP status, response and a redacted JWT preview. Capture this evidence without opening developer tools containing cookies or credentials.
 
-### Error inesperado y protección de la respuesta
-
-Con el perfil `http` activo, ejecuta:
-
-```powershell
-curl.exe -i -H "Accept: text/html" http://localhost:5064/api/laboratorio/error-inesperado
-```
-
-La API devuelve `500 INTERNAL_ERROR`, un mensaje genérico y un `requestId`, incluso si el cliente solicita HTML. Busca el mismo identificador en la consola. El registro muestra `InvalidOperationException`, el mensaje técnico y la traza. La ruta de prueba existe únicamente en Development.
-
-### Fallo transaccional e indisponibilidad de PostgreSQL
-
-Para provocar un fallo dentro de una compra, elige un libro activo con al menos una unidad y envía `simularFallo: true` al endpoint de compras en Development:
-
-```powershell
-$libroId = [long](Read-Host "ID del libro activo con stock")
-$cuerpo = @{ clienteId = 1; libroId = $libroId; cantidad = 1; simularFallo = $true } | ConvertTo-Json -Compress
-$archivo = New-TemporaryFile
-try {
-    Set-Content -LiteralPath $archivo.FullName -Value $cuerpo -Encoding ASCII
-    curl.exe -i -H "Content-Type: application/json" --data-binary "@$($archivo.FullName)" http://localhost:5064/api/compras
-} finally {
-    Remove-Item -LiteralPath $archivo.FullName
-}
-```
-
-El resultado esperado es `500 TRANSACTION_ROLLED_BACK`. Compara el stock antes y después y busca el pedido del intento en los registros, usando el `requestId` de la respuesta. Ese ID de pedido debe tener cero filas en `pedidos` y `detalle_pedido`.
-
-Para probar indisponibilidad, ejecuta la siguiente secuencia únicamente con el contenedor de PostgreSQL del laboratorio. Mantén MVC en ejecución y usa el ID de un pedido que exista en tu base.
-
-```powershell
-$pedidoId = [long](Read-Host "ID de un pedido confirmado")
-$pedido = "http://localhost:5064/api/compras/$pedidoId"
-curl.exe -i $pedido
-docker stop online-bookstore-postgres
-if ($LASTEXITCODE -ne 0) { throw 'No se pudo detener el contenedor de prueba.' }
-try {
-    curl.exe -i $pedido
-} finally {
-    docker start online-bookstore-postgres
-}
-```
-
-La consulta pasa de `200` a `503 DATABASE_UNAVAILABLE` mientras el contenedor está detenido. Tras iniciar el contenedor, espera a que PostgreSQL acepte conexiones y vuelve a consultar el mismo pedido.
-
-### Matriz de resultados verificados
-
-Las solicitudes se probaron contra instancias locales. Las pruebas con escrituras o interrupciones se ejecutaron sobre una copia temporal de PostgreSQL.
-
-| Caso | Solicitud o condición | Esperado | Observado y evidencia |
+| Test | Identity / scenario | Resource | Expected status |
 | --- | --- | --- | --- |
-| HTTP-01 | Compra con cantidad cero | 400 | 400 `VALIDATION_ERROR`. JSON con identificador de solicitud. |
-| HTTP-02 | Compra con JSON mal formado | 400 | 400 `VALIDATION_ERROR`. Mensaje genérico de validación. |
-| HTTP-03 | Consulta administrativa sin token | 401 | 401 `AUTHENTICATION_REQUIRED`. Encabezado `WWW-Authenticate: Bearer`. |
-| HTTP-04 | Consulta administrativa con token inválido | 401 | 401 `AUTHENTICATION_REQUIRED`. Se registra el identificador sin exponer la credencial. |
-| HTTP-05 | Consulta administrativa con token de lector | 403 | 403 `ACCESS_DENIED`. La credencial es válida y el rol carece del permiso. |
-| HTTP-06 | Consulta de un pedido inexistente | 404 | 404 `RESOURCE_NOT_FOUND`. |
-| HTTP-07 | Compra de un libro inexistente | 404 | 404 `BOOK_NOT_FOUND`. |
-| HTTP-08 | `PUT /api/compras` | 405 | 405 `METHOD_NOT_ALLOWED`. |
-| HTTP-09 | Compra que excede el stock | 409 | 409 `INSUFFICIENT_STOCK`. La compra se revierte. |
-| HTTP-10 | Segundo registro con el mismo ISBN | 409 | 409 `PERSISTENCE_CONFLICT`. El log correlacionado contiene SQLSTATE `23505` y `libros_isbn_key`. |
-| HTTP-11 | Enviar `text/plain` a `POST /api/compras` | 415 | 415 `UNSUPPORTED_MEDIA_TYPE`. |
-| HTTP-12 | Excepción inesperada | 500 | 500 `INTERNAL_ERROR`. Mensaje genérico en la API y traza técnica en consola con el mismo `requestId`. |
-| HTTP-13 | Fallo simulado antes del `COMMIT` | 500 | 500 `TRANSACTION_ROLLED_BACK`. Se verificó la reversión. |
-| HTTP-14 | JSON inválido devuelto por el proveedor | 502 | 502 `INVALID_PROVIDER_RESPONSE`. |
-| HTTP-15 | Consulta con PostgreSQL detenido | 503 | 503 `DATABASE_UNAVAILABLE`. |
-| HTTP-16 | El proveedor devuelve 503 | 503 | 503 `PROVIDER_UNAVAILABLE`. |
-| HTTP-17 | Solicitud durante `OPEN` | 503 | 503 `CIRCUIT_OPEN`. El contador del proveedor siguió en 4. |
-| HTTP-18 | Proveedor que tarda más de 2 segundos | 504 | 504 `PROVIDER_TIMEOUT`. |
-| HTTP-19 | Conexión de PostgreSQL interrumpida durante una compra | 503 | 503 `DATABASE_UNAVAILABLE`. La causa original se conserva aunque el cliente de base de datos ya no pueda confirmar el `ROLLBACK`. Stock y conteos iguales antes y después. |
-| Control-01 | Compra válida y consulta posterior | 201 y 200 | Se confirmó el pedido y se pudo consultar por su ID. |
-| Control-02 | Consulta administrativa con token de administrador | 200 | Se obtuvieron 12 resúmenes de pedidos. |
-| Control-03 | Proveedor recuperado después de la espera | 200 | La consola registró `OPEN → HALF-OPEN → CLOSED`. |
-| Control-04 | Compra válida con el circuito abierto | 201 y 200 | El pedido se guardó y se pudo consultar. El contador del proveedor no aumentó. |
-| P1 | Violación de la restricción única de ISBN | 409 y un solo libro con ese ISBN | Se conservó el libro original y la segunda inserción se rechazó con `PERSISTENCE_CONFLICT`. |
-| P2 | Fallo antes del `COMMIT`, tras las tres escrituras | `ROLLBACK` y estado inicial intacto | Stock 2, 516 pedidos y 516 detalles tanto antes como después en la copia de prueba. |
-| P3 | Dos solicitudes sobre la última unidad | Un 201 y un 409; stock 0 | Se confirmó un solo pedido con un detalle de una unidad. La segunda solicitud devolvió `INSUFFICIENT_STOCK`. |
-| P4 | Indisponibilidad temporal de PostgreSQL | 503 con respuesta segura | Se interrumpió el contenedor de prueba y se observó `DATABASE_UNAVAILABLE`. El `requestId` permitió ubicar el fallo en la consola. |
+| JWT-01 | Signed out / Without access token | Profile | 401 |
+| JWT-02 | Local reader / Local access token | Profile | 200 |
+| JWT-03 | Malformed token | Profile | 401 |
+| JWT-04 | Local token with modified signature | Profile | 401 |
+| JWT-04b | Local token with modified subject and original signature | Profile | 401 |
+| JWT-05 | Expired local token (Development) | Profile | 401 |
+| JWT-06 | Local token with wrong issuer (Development) | Profile | 401 |
+| JWT-07 | Local token with wrong audience (Development) | Profile | 401 |
+| JWT-08 | Local reader / Local access token | Orders | 403 |
+| JWT-09 | Local administrator / Local access token | Orders | 200 |
+| JWT-10 | Sign out, then Without access token | Profile | 401 |
+| AUTH0-01 | Auth0 reader / Auth0 access token | Profile | 200 |
+| AUTH0-02 | Auth0 reader / Auth0 access token | Orders | 403 |
+| AUTH0-03 | Auth0 administrator / Auth0 access token | Orders | 200 |
+| AUTH0-04 | Auth0 token with modified signature | Profile | 401 |
+| AUTH0-04b | Auth0 ID token sent to the API | Profile | 401 |
+| AUTH0-05 | Auth0 session signed out / Without access token | Profile | 401 |
 
-### Panel web de administración
-
-Registra una cuenta desde `/Identity/Account/Register`. Para darle el rol Administrador, ejecuta el siguiente comando desde la carpeta del proyecto, con la cadena de conexión de la misma base donde registraste la cuenta:
+To assign the local administrator role, register a test account, then run this from a separate PowerShell session against the same database:
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
-$correo = Read-Host "Correo de la cuenta registrada"
-dotnet run --no-launch-profile -- --asignar-administrador $correo
+$email = Read-Host 'Email of the registered test account'
+dotnet run --no-launch-profile -- --asignar-administrador $email
 ```
 
-El comando termina después de asignar el rol. Si ya habías iniciado sesión, cierra la sesión y vuelve a entrar. El enlace **Administración** aparece en el menú y abre `/Administracion`. Desde ahí puedes consultar los pedidos recientes y acceder a las pantallas del catálogo. Si visitas la URL sin sesión, la aplicación te lleva a iniciar sesión. Una cuenta sin el rol Administrador recibe la página de acceso denegado.
+Sign out and sign in again to refresh the Identity session. Keep a second reader account without the role. The orders resource queries actual PostgreSQL order summaries. An HTTP 200 indicates successful authentication and authorization; 401 indicates missing, malformed or invalid credentials; 403 indicates an authenticated request missing the resource permission.
+
+After sign-out the lab no longer has a token to send. The subsequent anonymous API call returns 401. A previously copied stateless bearer token could still work until its expiration; the present lab uses short lifetimes and does not implement a distributed revocation list. Google and GitHub may retain their own browser sessions after bookstore sign-out. Auth0 additionally uses its OIDC logout callback.
+
+### Automated JWT check
+
+```powershell
+dotnet build
+./scripts/Test-TokenAuthentication.ps1
+```
+
+The test script starts an isolated loopback app with a fresh random fixture key and tests the actual API middleware. It uses a dummy database connection because all tested requests complete before any database query. No credentials or raw tokens are printed. The test checks 200 for a valid reader token, 403 for insufficient scope, and 401 for missing, malformed, modified-signature, modified-payload, expired, wrong-issuer and wrong-audience tokens. External provider logins and successful order retrieval must be verified using the configured provider accounts and running database.
+
+### Technical analysis for the report
+
+1. **Authentication and authorization.** Identity establishes the user's session; `SecureApiController` requires a validated bearer principal and a resource-specific permission through `TokenAuthentication`. The reader's 200 profile response and 403 order response demonstrate that a valid identity has limited authority.
+2. **OAuth 2.0 and OpenID Connect.** GitHub's OAuth flow provides delegated API access. Google and Auth0 add OIDC identity semantics, including an ID token validated against the provider's public keys and the client audience.
+3. **ID token and access token.** The ID token describes authentication to the web client. The access token authorizes calls to the target resource server. The Auth0 ID-token scenario demonstrates audience separation when the API rejects a token addressed to the web client.
+4. **JWT encoding and signing.** Base64url exposes the header and payload to inspection. The signature binds those segments to the signing key. The lab redacts the signature and credential, and changing the payload while retaining the original signature results in 401.
+5. **JWT validation.** `TokenAuthentication` requires a signed token, allows the expected cryptographic algorithm, validates the signature, issuer, audience, expiry and lifetime, and checks the subject and issued-at claims. The authorization policy then checks the resource scope and Auth0 permissions where applicable.
+6. **Modification and expiration.** A changed payload or signature fails integrity verification. An expired token fails the lifetime check even when its signature is authentic. Both cases return 401 in the integration test.
+7. **Local and Auth0 JWTs.** `LocalTokens` signs HS256 JWTs using a private symmetric key that the application must safeguard. Auth0 signs RS256 JWTs with its private key and publishes public verification keys via discovery. The bookstore validates both using separate issuers and algorithms.
+8. **Implemented security mechanisms.** PKCE, callback correlation and OIDC nonce protect the authorization-code flow. Verified email and explicit account linking reduce account takeover risks. Antiforgery-protected forms, HTTPS, short token lifetimes, safe logging, environment-supplied secrets, and backend authorization reduce credential exposure, CSRF, unauthorized API access and token misuse.
+9. **Integration difficulties and resolution.** The original profile referenced obsolete Google claim members, causing compilation to fail. The profile now reads provider-specific stored claims for both Google and GitHub. A vulnerable transitive cryptography dependency was upgraded to version 10.0.16. The project built without errors or warnings, and ten isolated HTTP assertions passed. Provider registration, PostgreSQL access and end-to-end authentication still need actual configured-account evidence.
+
+### Evidence checklist for the report
+
+- Repository URL and project tree, plus `.env.example` and `git check-ignore` output.
+- Google configuration (hide secret), consent, callback log, profile information, logout and subsequent redirect.
+- GitHub OAuth app configuration (hide secret), consent, callback log confirming access-token acquisition and profile API call, profile information, logout and subsequent redirect.
+- Local JWT preview, HTTP 200 plus 401 for missing, malformed, modified, expired, wrong issuer and wrong audience. Include 403 for the reader and 200 for the administrator.
+- Auth0 application and API settings, assigned permissions, sign-in and authenticated profile, successful API calls, rejection for insufficient scope, rejection for modified token, and logout followed by 401.
+- Use formatted source text with filenames, English captions and explanations. Show the observed status and why the server returned it. Exclude active tokens, secrets and private keys. Use the ESPE institutional report format and submit one PDF.
+
+Verify secret exclusions without displaying values:
+
+```powershell
+git check-ignore -- .env .env.local database/.env secrets.json credentials.json private.key tokens.json
+git ls-files -- .env .env.local database/.env secrets.json credentials.json private.key tokens.json
+```
+
+The first command should list the paths. The second should produce no output. If a credential was ever committed, remove it from tracking and rotate it. Review history as appropriate because deleting a working-tree file does not remove prior commits.
+
+## Interface and local authorization
+
+English is the default interface language for the activity. The language menu in the navigation header switches between English and Spanish and persists the preference in a culture cookie. Database values and token claim names retain their original meaning. For the English report, select English before collecting screenshots.
+
+| Capability | Anonymous visitor | Customer | Administrator |
+| --- | --- | --- | --- |
+| Browse and search catalog | Yes | Yes | Yes |
+| Purchase books | Sign-in required | Own account | Any customer |
+| View order history and details | Sign-in required | Own orders only | All orders |
+| Create, update or deactivate books | No | No | Yes |
+| Administration, account roles and customer linking | No | No | Yes |
+| Development Circuit Breaker controls | No | No | Yes |
+
+The `customer_accounts` migration links ASP.NET Core Identity accounts to individual PostgreSQL customer records. A customer record is created on the first purchase. Existing customer records with matching emails are never linked automatically; an administrator may link a verified identity from **Administration → Manage accounts**. Direct order URLs are filtered by customer ID at the database layer. A regular customer cannot submit another customer's ID or trigger the failure simulator.
+
+The first administrator is assigned with the existing `--asignar-administrador` command. Administrators can grant or remove administrator access for other accounts through the management screen. The current account cannot remove its own administrator access. API write routes require `manage:catalog` or `manage:orders`; the order lookup API requires `read:orders`. Auth0 access remains governed by its independent configured scopes and permissions. The public catalog read endpoint is available without credentials.
+
+The responsive interface was checked using a disposable PostgreSQL database and synthetic accounts. English and Spanish headings rendered successfully across the catalog, create/edit forms, purchase, orders, administration, account management, Circuit Breaker, profile, linked accounts, Token lab, sign-in, registration and logout. At a 390-pixel mobile viewport, the navigation collapses and table rows become cards. Desktop layouts were checked at 1280 pixels. A real customer purchase reduced stock, while a manipulated customer ID still created an order for the authenticated customer's own record. Administrator role grant and revocation were verified, including 403 access denial after revocation. Spanish validation messages and API error responses were also verified. The isolated JWT test suite returned all 14 expected statuses, including rejection of anonymous writes and insufficient privileges.
+
+For the previous API laboratory scripts, sign in as a local administrator, open **Token lab**, select **Download private test token**, and save `tokens.txt` beside the project file. These scripts accept `-AccessTokenPath` when the file is stored elsewhere. Keep it private and out of screenshots and Git; it expires according to the JWT lifetime.
+
+Run the current Identity migration again before using the updated roles and order ownership:
+
+```powershell
+dotnet ef database update --context IdentidadDbContext -- --environment Development
+```
+
+## Existing workshop functionality
+
+The earlier lab continues to support the following scenarios.
+
+- CRUD and ACID: create a book with stock 5, purchase two units, confirm stock 3, simulate a failure before commit, confirm stock and order counts remain unchanged, and logically deactivate the book while retaining previous order history.
+- Concurrency: create a fresh book with stock 1 and run `./scripts/Probar-Concurrencia.ps1 -LibroId <id> -UrlBase https://localhost:7276`. One purchase commits and the other fails due to insufficient stock.
+- Persistence: run `./scripts/Probar-PersistenciaApi.ps1 -UrlBase https://localhost:7276` against the demonstration database. It verifies a duplicate ISBN conflict and two competing purchase requests. Confirm a committed order remains after restarting PostgreSQL and MVC.
+- SOLID: `CompraPostgres` owns persistence, `CompraService` invokes registered observers, `NotificacionAdapter` and `NotificadorConsola` share `INotificadorCompra`, the catalog contracts expose their consumer's required methods, and the service depends on interfaces. Set `Notificaciones__Canal=Consola` to switch the notification channel.
+- Proxy, Observer and Adapter: the purchase proxy intercepts the call, the transaction commits, and the audit/notification observers receive the confirmed order. Rolled-back transactions produce no confirmation event.
+- Circuit Breaker: open `/DemoCircuito` in Development. Fail three provider calls, verify OPEN and a blocked call, wait 10 seconds, then trigger HALF-OPEN. Recover the provider and verify CLOSED after a successful probe.
+- HTTP errors: `/api/compras` limits each IP to five requests per 30 seconds. The prior error handler covers 400 validation, 404 missing resources, 405 method, 409 conflicts, 415 media type, 429 rate limiting, 500 unexpected/rollback, 502 invalid provider response, 503 database/provider/circuit unavailable, and 504 provider timeout. Responses include a request ID for log correlation.
+- Separate provider simulator: run `dotnet run --no-launch-profile -- --simulador-proveedor` in one terminal, set `Proveedor__Url=http://127.0.0.1:5071` and run MVC in another, then change the simulator mode using `PUT /modo/invalido`, `/modo/lento`, `/modo/caido` or `/modo/normal` and call `POST /api/notificaciones/prueba`. Its `/estado` endpoint reports the received-call count.
+- Administrative UI: the original `/Administracion` web route remains restricted to the local `Administrador` role. Its former Development-only API accepts the independently configured `AccesoLaboratorio__TokenLector` and `AccesoLaboratorio__TokenAdministrador` 64-character hexadecimal test values. The current assignment uses signed JWTs on `/api/secure/*`.
+
+If the original database backup is available locally, restore it into a new empty PostgreSQL database using `pg_restore --no-owner --no-privileges --exit-on-error` and change the connection string to the restored database. Preserve the original database volume.
+
+## References
+
+- [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+- [GitHub OAuth application authorization](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)
+- [GitHub authenticated user API](https://docs.github.com/en/rest/users/users#get-the-authenticated-user)
+- [Auth0 ASP.NET Core authentication](https://developer.auth0.com/resources/code-samples/web-app/aspnet-core/basic-authentication)
+- [Auth0 RBAC configuration](https://auth0.com/docs/get-started/apis/enable-role-based-access-control-for-apis)
+- [ASP.NET Core JWT bearer authentication](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication?view=aspnetcore-10.0)
+- [ASP.NET Core OpenID Connect](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-oidc-web-authentication)
+- [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
+- [RFC 6749 — OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749)
+- [RFC 7519 — JSON Web Token](https://www.rfc-editor.org/rfc/rfc7519)
